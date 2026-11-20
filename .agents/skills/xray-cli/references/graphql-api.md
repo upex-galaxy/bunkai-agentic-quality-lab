@@ -200,26 +200,28 @@ mutation AddTestStep($issueId: String!, $step: CreateStepInput!) {
 ### Update Test Step
 
 Backs `bun xray test update-step <test> --step <stepId>` — partial update, only
-the fields present in the input change.
+the fields present in the input change. The payload returns `UpdateTestStepResult`
+(attachments and warnings), not the step itself, so read the step back with
+`bun xray test get` to see the new values.
 
 ```graphql
 mutation UpdateTestStep($stepId: String!, $step: UpdateStepInput!) {
   updateTestStep(stepId: $stepId, step: $step) {
-    id
-    action
-    data
-    result
+    warnings
   }
 }
 ```
 
-### Delete Test Step
+### Remove Test Step
 
-Backs `bun xray test remove-step --test <id> --step <stepId>`.
+Backs `bun xray test remove-step --test <id> --step <stepId>`. The server
+addresses a step by its own id alone; there is no `issueId` argument. The
+mutation is `removeTestStep` (not `deleteTestStep`, which the server does not
+expose) and returns the id as a `String`.
 
 ```graphql
-mutation DeleteTestStep($issueId: String!, $stepId: String!) {
-  deleteTestStep(issueId: $issueId, stepId: $stepId)
+mutation RemoveTestStep($stepId: String!) {
+  removeTestStep(stepId: $stepId)
 }
 ```
 
