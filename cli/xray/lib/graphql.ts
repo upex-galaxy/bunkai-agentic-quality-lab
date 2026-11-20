@@ -535,17 +535,14 @@ export const MUTATIONS = {
   updateTestStep: `
     mutation UpdateTestStep($stepId: String!, $step: UpdateStepInput!) {
       updateTestStep(stepId: $stepId, step: $step) {
-        id
-        action
-        data
-        result
+        warnings
       }
     }
   `,
 
-  deleteTestStep: `
-    mutation DeleteTestStep($issueId: String!, $stepId: String!) {
-      deleteTestStep(issueId: $issueId, stepId: $stepId)
+  removeTestStep: `
+    mutation RemoveTestStep($stepId: String!) {
+      removeTestStep(stepId: $stepId)
     }
   `,
 

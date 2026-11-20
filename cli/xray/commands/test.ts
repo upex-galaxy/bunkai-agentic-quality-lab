@@ -265,19 +265,25 @@ export async function updateStep(flags: Flags, positional: string[]): Promise<vo
 
   log.dim(`Updating step ${stepId}${testRef ? ` of test ${testRef}` : ''}...`);
 
-  const response = await graphql<{ updateTestStep: TestStepResponse }>(MUTATIONS.updateTestStep, {
-    stepId,
-    step,
-  });
+  // Xray's updateTestStep returns UpdateTestStepResult (attachments and
+  // warnings), not the step itself, so the success line echoes what was sent.
+  const response = await graphql<{ updateTestStep: { warnings?: string[] | null } }>(
+    MUTATIONS.updateTestStep,
+    { stepId, step },
+  );
 
-  const updated = response.updateTestStep;
-  log.success(`Step updated (ID: ${updated.id})`);
-  console.log(`  Action: ${updated.action}`);
-  if (updated.data) {
-    console.log(`  Data: ${updated.data}`);
+  log.success(`Step ${stepId} updated`);
+  if (step.action !== undefined) {
+    console.log(`  Action: ${step.action}`);
   }
-  if (updated.result) {
-    console.log(`  Expected: ${updated.result}`);
+  if (step.data !== undefined) {
+    console.log(`  Data: ${step.data}`);
+  }
+  if (step.result !== undefined) {
+    console.log(`  Expected: ${step.result}`);
+  }
+  for (const warning of response.updateTestStep?.warnings ?? []) {
+    log.warn(`Xray warning: ${warning}`);
   }
 }
 
@@ -291,8 +297,9 @@ export async function removeStep(flags: Flags): Promise<void> {
 
   log.dim(`Removing step ${stepId} from test ${issueId}...`);
 
-  await graphql<{ deleteTestStep: boolean }>(MUTATIONS.deleteTestStep, {
-    issueId,
+  // The server addresses a step by its own id; the test is only kept for the
+  // log line and for the caller's self-documenting invocation.
+  await graphql<{ removeTestStep: string }>(MUTATIONS.removeTestStep, {
     stepId,
   });
 
