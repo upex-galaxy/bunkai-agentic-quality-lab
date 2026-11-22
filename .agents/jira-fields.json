@@ -29,6 +29,16 @@
     "type": "array",
     "name": "Agent Sessions"
   },
+  "ai_effort": {
+    "id": null,
+    "type": "option",
+    "name": "AI Effort",
+    "options": {
+      "high": null,
+      "low": null,
+      "medium": null
+    }
+  },
   "approver_groups": {
     "id": "customfield_10163",
     "type": "array",

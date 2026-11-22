@@ -22,7 +22,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import pc from 'picocolors';
 import { checkAgentCompatibility, repairAgentSurfaces, SHADOWING_COMMANDS_BACKUP_DIR, SKILLS_ALIAS_DEFERRED_MARKER } from './lib/agent-compatibility.ts';
-import { applyInsertions, planInsertions, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
+import { applyInsertions, changedDefaults, describeChangedDefault, isMaintainerCopy, isSchemaOwner, planInsertions, projectDelta, SCHEMA_FILE, SCHEMA_SOURCE } from './lib/agents-schema.ts';
+import { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS } from './lib/boilerplate-only.ts';
 import { declaredHarnesses, isUnderAny, unusedHarnessPaths } from './lib/harness-selection.ts';
 import * as tui from './lib/tui';
 import { startUpdaterUi } from './lib/ui/updater-run.ts';
@@ -67,13 +68,17 @@ import {
   collectParityFindings,
   PARITY_PROMPT_PATH,
   persistArchivedSkillMarkers,
+  prerequisiteArbiterPasses,
+  prerequisiteFor,
   renderParityReport,
   RESOLVED_BY_APPLY_MARK,
   resolvedByApply,
   runVerdict,
+  selfUpdateBlockedFindings,
 } from './lib/updater-parity';
 import { makePbiCacheMigrationHook } from './lib/updater-pbi';
 import { CLAUDE_SETTINGS_FILE, formatHookCommand, mergeHookGroups, mergePermissionLists, readDeclinedDenies, readDeclinedHooks } from './lib/updater-settings';
+import { runSkillsUpdate, SKILLS_UPDATE_OPT_OUT_ENV, SKILLS_UPDATE_OPT_OUT_FLAG } from './lib/user-skills-update.ts';
 import { parseDotEnvExampleKeys, requiredNow, VAR_MANIFEST } from './lib/variables-manifest.ts';
 import { checkoutRoots } from './lib/worktree.ts';
 import { plainMsg, runUpPreflight } from './preflight.ts';
@@ -86,7 +91,50 @@ const CLI_VERSION = '8.5';
 // clone (absolute path / file:// URL, cloned with plain git, no gh session) to
 // exercise an unpublished boilerplate branch against a consumer repo.
 const TEMPLATE_REPO = process.env.UPEX_TEMPLATE_REPO || 'upex-galaxy/agentic-qa-boilerplate';
-const TEMP_DIR = path.join(os.tmpdir(), 'kata-boilerplate-update');
+// One clone directory per process. A fixed name was shared by every `bun sync`
+// on the machine, and each clone wipes its destination first, so two concurrent
+// runs (two worktrees, two test processes) deleted each other's clone and one
+// died with CLONE_FAILED. The pid is unique among live processes. The
+// self-update children never rely on sharing it: the --dry-run preview gets the
+// parent's clone through UPDATER_UPSTREAM_DIR_ENV, the real re-exec clones its
+// own. A pid is practically never reused, so a run that ends without cleaning
+// would leave its clone forever: the entry point removes TEMP_DIR on every
+// process exit, and sweeps the dirs of dead runs at start (SIGKILL included).
+export const TEMP_DIR = path.join(os.tmpdir(), `kata-boilerplate-update-${process.pid}`);
+
+/** True while the process exists (EPERM: it exists and belongs to someone else). */
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  }
+  catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Remove the clone dirs (`kata-boilerplate-update-<pid>`) whose run is gone:
+ * what a killed or crashed `bun sync` leaves, since no exit handler survives a
+ * SIGKILL. A live run's dir, this run's own and any other name are kept.
+ * Never throws; returns the names removed.
+ */
+export function sweepStaleCloneDirs(tmp: string = os.tmpdir()): string[] {
+  let names: string[];
+  try { names = fs.readdirSync(tmp); }
+  catch { return []; }
+  const removed: string[] = [];
+  for (const name of names) {
+    const pid = Number(/^kata-boilerplate-update-(\d+)$/.exec(name)?.[1]);
+    if (!pid || pid === process.pid || pidAlive(pid)) { continue; }
+    try {
+      fs.rmSync(path.join(tmp, name), { recursive: true, force: true });
+      removed.push(name);
+    }
+    catch { /* another sweep got there first, or no permission: leave it */ }
+  }
+  return removed;
+}
 // Where the upstream clone sits while the afterApply hooks read it: our own
 // temp dir, or the clone a parent process handed down for the --dry-run
 // preview of a pending self-update (see UPDATER_UPSTREAM_DIR_ENV).
@@ -103,7 +151,7 @@ const GATE_TIMEOUT_MS = 120_000;
  */
 export const GATE_SCRIPTS = ['types:check', 'lint:check', 'kata:manifest:check', 'skills:check'] as const;
 
-const TOOLING_FILES = ['.editorconfig', '.prettierrc', '.gitattributes', 'tsconfig.base.json', 'eslint.config.base.js', 'bunfig.toml'];
+const TOOLING_FILES = ['.editorconfig', '.prettierrc', '.gitattributes', 'tsconfig.base.json', 'eslint.config.base.js', 'kata-eslint-plugin.js', '.oxlintrc.base.json', 'bunfig.toml'];
 // The SYNCED half of the variables module. A file-list, not a directory:
 // `config/variables.ts` (watchlisted) and `config/validateTestEnv.ts` are
 // project-owned - the whole point of the split is that they are NOT synced.
@@ -118,6 +166,9 @@ const ENV_TEMPLATE_FILES = ['.env.example'];
 const WORKTREE_INCLUDE_FILES = ['.worktreeinclude'];
 // Orca's committed repo hooks: provision a new worktree, audit it before removal.
 const ORCA_CONFIG_FILES = ['orca.yaml'];
+// Project-owned Oxlint overrides (`extends` the synced `.oxlintrc.base.json`): delivered once when
+// missing, so a project that syncs into Oxlint receives a config that `agents:compat:check` accepts.
+const OXLINT_CONFIG_FILES = ['.oxlintrc.json'];
 // The playwright-cli launch defaults (in memory, headless; ADR-0008). Delivered
 // ONCE when missing, then project-owned: a project may tune the viewport,
 // timeouts or test-id attribute. A copy that still carries the old shared
@@ -141,7 +192,16 @@ const ENV_SCHEMA_FILES = ['.env.schema', '.env.core.schema'];
 // `.mcp.json` / `opencode.jsonc`, both on the protected watchlist) and ships ONCE.
 // The hook adapter carries no project state and keeps flowing.
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
+const PI_ADAPTER_FILES = ['agentic-qa.js'];
+const PI_CONFIG_FILES = ['mcp.json'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
+// The framework helpers under `tests/utils/`: pure logic every project runs as
+// is (outcome classes, the known-defect marker, the Xray JSON body) plus their
+// tests. A file-list, not the directory: `decorators.ts` and `jiraSync.ts` sit
+// beside them on PROTECTED_WATCHLIST, and every other helper there is the
+// project's own. Without this component a synced skill cites files that never
+// arrive, and `skills:check` refuses the sync's own commit.
+const TESTS_UTILS_FILES = ['testOutcomes.ts', 'testOutcomes.test.ts', 'knownDefect.ts', 'xrayResults.ts', 'xrayResults.test.ts'];
 
 // `docs/` is the human documentation site. The boilerplate owns ONLY its
 // shipped half: `docs/core/**` (the pages), `docs/assets/**` (shared css/js and
@@ -183,7 +243,7 @@ const SKILLS_CANONICAL_DIR = '.agents/skills';
 const GENERATED_PATHS = ['CLAUDE.md', `${SKILLS_CANONICAL_DIR}/REGISTRY.md`];
 
 // The command-alias layer is retired: a skill is invoked by its own name plus a
-// mode (`/project-context data` on Claude Code, in prose on OpenCode and Codex).
+// mode (`/project-context data` on Claude Code, `/skill:project-context data` on Pi, in prose on OpenCode and Codex).
 // These are the files upstream generated for it. `cleanupDeprecated` removes
 // them without a backup, which is right for wrappers that carried no workflow
 // (the compat contract rejected any body). A command the PROJECT
@@ -217,6 +277,7 @@ export const RETIRED_COMMAND_WRAPPERS: DeprecatedFile[] = [
 // also removes the folders it empties, because a skill folder with no SKILL.md
 // fails skills:check.
 const RENAMED_SKILL_REASON = 'skill renamed to test-framework-adaptation (same workflow, new name)';
+const RETIRED_ORCHESTRATION_REASON = 'skill renamed to the user-level agent-orchestration (bun setup installs it); orca-orchestration keeps only its SKILL.md stub, and the repo parts live in agentic-qa-core/references/fleet-*.md';
 const RETIRED_SYNC_REASON = 'skill retired: bun run docs:check gates the skill router and quoted scripts; framework-development and test-framework-adaptation close the docs';
 export const RETIRED_SKILL_FILES: DeprecatedFile[] = [
   ...[
@@ -229,11 +290,35 @@ export const RETIRED_SKILL_FILES: DeprecatedFile[] = [
   ].map(path => ({ path, component: 'skills', reason: RETIRED_SYNC_REASON, deprecatedSince: '8.5' })),
 ];
 
+// Backed up first: `cleanupDeprecated` deletes a retired file even when the project edited it.
+export const RETIRED_ORCHESTRATION_FILES: DeprecatedFile[] = [
+  'evals/evals.json',
+  'references/automations.md',
+  'references/brief-template.md',
+  'references/channel-discipline.md',
+  'references/claims-protocol.md',
+  'references/coordinator-playbook.md',
+  'references/gotchas.md',
+  'references/html-surfaces.md',
+  'references/launch-seam.md',
+  'references/orca-machine-setup.md',
+  'references/provisioning.md',
+  'references/session-identity.md',
+  'references/standby-report-contract.md',
+  'references/topologies.md',
+  'references/worker-contract.md',
+  'templates/COMMON.md',
+  'templates/launch.txt',
+  'templates/roster.md',
+  'templates/run.md',
+  'templates/W-brief.md',
+].map(rel => ({ path: `.agents/skills/orca-orchestration/${rel}`, component: 'skills', reason: RETIRED_ORCHESTRATION_REASON, deprecatedSince: '2026-11-18', backup: true }));
+
 // The instruction sections once carried a number (`80-git.md`): the renamed
 // files arrive through the `instructions` component, the numbered copies leave
 // here, each saved to `.backups/` first because a project may have kept a merge
 // in one (`updater.protected_paths`).
-export const DEPRECATED_FILES: DeprecatedFile[] = [...RETIRED_COMMAND_WRAPPERS, ...RETIRED_SKILL_FILES, ...RETIRED_SECTION_FILES];
+export const DEPRECATED_FILES: DeprecatedFile[] = [...RETIRED_COMMAND_WRAPPERS, ...RETIRED_SKILL_FILES, ...RETIRED_ORCHESTRATION_FILES, ...RETIRED_SECTION_FILES];
 
 export const COMPONENTS: Component[] = [
   // `skills` stays its own component (not folded into `agent-compatibility` as
@@ -246,12 +331,18 @@ export const COMPONENTS: Component[] = [
   // the generic `agent-project.md.template` this component ships
   // (`deliverProjectInstructions`, afterApply).
   { name: INSTRUCTIONS_COMPONENT, type: 'directory', paths: [INSTRUCTIONS_DIR] },
-  // One source, three harnesses: the hook emitter and the OpenCode hook
+  // One source, every harness: the hook emitter and the OpenCode hook
   // adapter. `.claude/skills` is NOT here: it is the generated alias, rebuilt
   // by the afterApply compatibility hook. The `commands` component (the alias
   // wrappers) is retired; a lock that still carries its cursor is harmless,
   // because every walk iterates this list, never the lock's keys.
   { name: 'agent-compatibility', type: 'directory', paths: ['.agents/hooks', '.opencode/plugins'] },
+  // The Pi adapter alone, never `.pi/extensions`: a project's own extensions
+  // and Pi's runtime state live beside it.
+  { name: 'pi-adapter', type: 'file-list', paths: ['.pi/extensions'], files: PI_ADAPTER_FILES },
+  // Delivered once when missing, then project-owned (watchlist): a project that
+  // declares Pi later has no other way to receive its registry.
+  { name: 'pi-config', type: 'file-list', paths: ['.pi'], files: PI_CONFIG_FILES, bootstrapOnly: true },
   { name: 'codex-config', type: 'directory', paths: ['.codex'], bootstrapOnly: true, frameworkFiles: CODEX_FRAMEWORK_FILES },
   // Delivered once when missing, then project-owned (watchlist). A file-list on
   // the `.claude` root: `.claude/commands` is the project's own (never synced),
@@ -271,6 +362,7 @@ export const COMPONENTS: Component[] = [
   { name: 'agents-docs', type: 'file-list', paths: ['.agents'], files: AGENTS_DOCS_FILES },
   { name: 'tooling', type: 'file-list', paths: ['.'], files: TOOLING_FILES },
   { name: 'config-core', type: 'file-list', paths: ['config'], files: CONFIG_CORE_FILES },
+  { name: 'tests-utils', type: 'file-list', paths: ['tests/utils'], files: TESTS_UTILS_FILES },
   // `.env.example` carries NO secrets (placeholder values only) and fast-forwards
   // safely. Shipping it is the prerequisite for env-var drift detection — the
   // afterApply hook can only diff against an `.env.example` we have shipped.
@@ -282,8 +374,25 @@ export const COMPONENTS: Component[] = [
   // `.codex/config.toml` with it.
   { name: 'worktree-include', type: 'file-list', paths: ['.'], files: WORKTREE_INCLUDE_FILES, bootstrapOnly: true },
   { name: 'orca-config', type: 'file-list', paths: ['.'], files: ORCA_CONFIG_FILES, bootstrapOnly: true },
+  { name: 'oxlint-config', type: 'file-list', paths: ['.'], files: OXLINT_CONFIG_FILES, bootstrapOnly: true },
   { name: 'playwright-cli-config', type: 'file-list', paths: ['.playwright'], files: PLAYWRIGHT_CLI_CONFIG_FILES, bootstrapOnly: true },
 ];
+
+// --- BOILERPLATE-ONLY FILES (cli/lib/boilerplate-only.ts) ---
+
+export { BOILERPLATE_TEST_PATHS, BOILERPLATE_TEST_PATTERNS };
+
+/**
+ * The boilerplate's own checkout: the package name AND the maintainer sentinel
+ * (the test `contractsEnforced` makes in scripts/lib/doc-contracts.ts; cli/ may
+ * not import from scripts/).
+ */
+export function isBoilerplateCheckout(root: string): boolean {
+  const pkg = path.join(root, 'package.json');
+  const yaml = path.join(root, '.agents', 'project.yaml');
+  return fs.existsSync(pkg) && isSchemaOwner(fs.readFileSync(pkg, 'utf8'))
+    && fs.existsSync(yaml) && isMaintainerCopy(fs.readFileSync(yaml, 'utf8'));
+}
 
 // --- ARG PARSE ---
 interface ParsedArgs {
@@ -299,6 +408,8 @@ interface ParsedArgs {
   strict: boolean
   /** Skip the post-apply quality gates (`types:check`, `lint:check`, `kata:manifest:check`). */
   noGates: boolean
+  /** Skip the closing `bunx skills update` of the installer's community skills. */
+  noSkillsUpdate: boolean
   /** Keep the prompts even when stdin is not a TTY (the default there is `--auto`). */
   interactive: boolean
 }
@@ -315,6 +426,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     force: false,
     strict: false,
     noGates: false,
+    noSkillsUpdate: false,
     interactive: false,
   };
   const valid = new Set(COMPONENTS.map(c => c.name).concat(['all', 'help', 'rollback']));
@@ -332,6 +444,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     else if (a === '--force') { out.force = true; }
     else if (a === '--strict') { out.strict = true; }
     else if (a === '--no-gates') { out.noGates = true; }
+    else if (a === SKILLS_UPDATE_OPT_OUT_FLAG) { out.noSkillsUpdate = true; }
     else if (a === '--list') { out.listSkills = true; }
     else if (a === '--skill' || a === '--skills') {
       const next = args[i + 1];
@@ -398,7 +511,7 @@ REPORTE DE PARIDAD (al final de cada corrida, incluido --dry-run):
   sugiere "merge", nunca un reemplazo, y una fila "merge" siempre dice que
   portar (lo que upstream agrego) y que conservar (lo que solo tiene el
   proyecto). Los archivos protegidos (AGENTS.md, .agents/project.yaml,
-  .mcp.json, opencode.jsonc, .codex/config.toml, .claude/settings.json,
+  .mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json, .claude/settings.json,
   .husky/pre-commit, .husky/pre-push, .husky/commit-msg, allurerc.mjs, playwright.config.ts, las
   bases KATA de tests/components/, los workflows de CI, …) nunca se
   sobrescriben: solo aparecen en ese reporte. .claude/settings.json, .codex/ y
@@ -429,6 +542,15 @@ VERIFICACION POST-SYNC (gates):
   aparece como fila "Verificacion" (codigo de salida, primeras lineas de error,
   que archivos aplicados esta corrida nombra) y como linea "Gates:" en el
   resumen. --no-gates lo desactiva.
+
+SKILLS DE LA COMUNIDAD (al final):
+  Corre \`bunx skills update <nombres> -g -y\` para las skills de usuario que
+  instala \`bun setup\` (USER_LEVEL_SKILLS) y \`-p\` para las de proyecto
+  (PROJECT_LEVEL_SKILLS), solo las que el CLI de skills tiene instaladas desde
+  esa misma fuente. Omite una skill instalada como symlink fuera del store del
+  CLI (un link de desarrollo) y copia antes cada skill de proyecto a
+  .backups/. Nunca bloquea: un fallo es un aviso. --no-skills-update o
+  ${SKILLS_UPDATE_OPT_OUT_ENV}=1 lo desactivan.
 
 RE-EJECUCION SEGURA:
   El sync deja sus archivos sin commitear a proposito (primero se revisa el
@@ -484,6 +606,10 @@ FLAGS:
                          nombra el gate que lo prueba).
   --no-gates             No corre types:check / lint:check / kata:manifest:check /
                          skills:check tras aplicar
+  --no-skills-update     No corre \`bunx skills update\` al final (las skills de la
+                         comunidad quedan como estan). La primera corrida con un
+                         updater viejo no conoce el flag: usa la variable de
+                         entorno de abajo
   --rollback             Restaura backup mas reciente
   --skill a,b,c          Sincroniza solo los skills indicados (subcomando skills)
   --list                 Lista los skills disponibles en el template
@@ -494,6 +620,9 @@ ENV:
                          o un clon LOCAL (ruta absoluta o file://, via git, sin
                          sesion gh). Para probar una rama no publicada contra
                          un consumidor.
+  ${SKILLS_UPDATE_OPT_OUT_ENV}=1
+                         Igual que --no-skills-update, y sirve tambien cuando
+                         el updater instalado todavia no conoce el flag.
 
 EJEMPLOS:
   bun sync                               # Flujo interactivo (5 fases)
@@ -871,8 +1000,8 @@ export function makeAgentCompatibilityHook(
   return async (): Promise<void> => {
     const deferSkillsAlias = runFacts.migration?.applied === true || migrationCommitPending(root);
     sink.step(deferSkillsAlias
-      ? 'Revisando superficies de Claude/OpenCode/Codex (el alias .claude/skills espera al commit de la migración)…'
-      : 'Regenerando superficies de Claude/OpenCode/Codex (alias .claude/skills)…');
+      ? 'Revisando superficies de los harnesses (el alias .claude/skills espera al commit de la migración)…'
+      : 'Regenerando superficies de los harnesses (alias .claude/skills)…');
     const repair = repairAgentSurfaces(root, { deferSkillsAlias });
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
@@ -929,7 +1058,9 @@ function makeKataManifestHook(sink: ReportSink): (summary: RunSummary) => Promis
 // Everything the old hooks promised is kept verbatim, because those promises
 // are what make writing to a project's identity file acceptable at all:
 // INSERT-ONLY, never an edit to an existing line, idempotent, interactive
-// confirm, and `--auto` warns without mutating. One prompt per BLOCK: per-key
+// confirm. `--auto` inserts only a WHOLE missing block (nothing of the
+// project's can live in a block it lacks) and warns about the leaves missing
+// from a block the project has. One prompt per BLOCK: per-key
 // prompting on a project 46 paths behind is abusive, and a single
 // all-or-nothing prompt hides what is being accepted.
 //
@@ -937,22 +1068,26 @@ function makeKataManifestHook(sink: ReportSink): (summary: RunSummary) => Promis
 // the same drift problem and a much richer shape, and giving it this treatment
 // is a follow-up with its own wildcards, not a freebie.
 
-/** Upstream's version, for the `NEW in <release>` marker. See `markRelease`. */
-function upstreamRelease(templateDir: string): string | null {
-  try {
-    const raw = fs.readFileSync(path.join(templateDir, 'package.json'), 'utf8');
-    const version = (JSON.parse(raw) as { version?: string }).version;
-    return typeof version === 'string' && version !== '' ? version : null;
-  }
-  catch { return null; }
+/**
+ * The methodology values this project changed from upstream's default, listed
+ * and never written (owner decision 2026-11-02). Identity and `GENERIC_RULES`
+ * leaves are excluded by `changedDefaults`; the insert-only promise holds.
+ */
+function reportChangedDefaults(consumer: string, schema: string, sink: ReportSink): void {
+  const { changed, error } = changedDefaults(consumer, schema);
+  if (error !== null || changed.length === 0) { return; }
+  sink.warn(`Tu \`${SCHEMA_SOURCE}\` tiene ${changed.length} valor(es) de metodología distinto(s) del default de upstream. No se modifica nada:`);
+  for (const change of changed) { sink.step(`  ${describeChangedDefault(change)}`); }
+  sink.step(`Si alguno no fue deliberado, copia el valor de \`${SCHEMA_FILE}\`, donde cada clave está documentada.`);
 }
 
-async function backfillProjectYamlFromSchema(
+export async function backfillProjectYamlFromSchema(
   templateDir: string,
   sink: ReportSink,
   nonInteractive: boolean,
+  cwd: string = process.cwd(),
 ): Promise<void> {
-  const consumerPath = path.join(process.cwd(), SCHEMA_SOURCE);
+  const consumerPath = path.join(cwd, SCHEMA_SOURCE);
   const schemaPath = path.join(templateDir, SCHEMA_FILE);
   if (!fs.existsSync(consumerPath) || !fs.existsSync(schemaPath)) { return; }
 
@@ -971,37 +1106,44 @@ async function backfillProjectYamlFromSchema(
     sink.warn(`No se pudo comparar \`${SCHEMA_SOURCE}\` contra el schema: ${delta.error}`);
     return;
   }
+  reportChangedDefaults(consumer, schema, sink);
   if (delta.gaps.length === 0) { return; }
 
-  const release = upstreamRelease(templateDir);
-  const total = delta.gaps.reduce((n, g) => n + g.paths.length, 0);
-
+  // Non-interactive (`--auto`, headless, an agent run): a WHOLE missing block is
+  // inserted, copied from the schema with its values (blank or default), because nothing of
+  // the project's can be in a block it does not have, and a shipped skill that
+  // reads the block (`CONFIG_BLOCK_READERS`) would otherwise fail at runtime.
+  // A block the project HAS stays untouched: its missing leaves are only listed.
   if (nonInteractive) {
-    sink.warn(`Tu \`${SCHEMA_SOURCE}\` no tiene ${total} clave(s) que el schema de upstream declara.`);
-    for (const gap of delta.gaps) {
-      sink.step(`  ${gap.block}${gap.wholeBlock ? ' (bloque completo)' : ''}: ${gap.paths.join(', ')}`);
+    const partial = delta.gaps.filter(g => !g.wholeBlock);
+    if (partial.length > 0) {
+      const missing = partial.reduce((n, g) => n + g.paths.length, 0);
+      sink.warn(`Tu \`${SCHEMA_SOURCE}\` no tiene ${missing} clave(s) que el schema de upstream declara dentro de bloques que ya tienes.`);
+      for (const gap of partial) { sink.step(`  ${gap.block}: ${gap.paths.join(', ')}`); }
+      sink.step('Modo --auto: un bloque existente no se modifica. Ejecuta el updater interactivo, o `bun run agents:schema --project`.');
     }
-    sink.step('Modo --auto: no se modifica nada. Ejecuta el updater interactivo, o `bun run agents:schema --project`.');
-    return;
+    if (partial.length === delta.gaps.length) { return; }
   }
 
   let current = consumer;
   const applied: string[] = [];
   for (const gap of delta.gaps) {
+    if (nonInteractive && !gap.wholeBlock) { continue; }
     const what = gap.wholeBlock
       ? `el bloque \`${gap.block}\` completo (${gap.paths.length} clave(s))`
       : `${gap.paths.length} clave(s) nueva(s) en \`${gap.block}\`: ${gap.paths.join(', ')}`;
-    const proceed = await sink.confirm(
+    const proceed = nonInteractive || await sink.confirm(
       `Tu \`${SCHEMA_SOURCE}\` no tiene ${what}. Insertarlas ahora? (insert-only — ningún valor tuyo se modifica)`,
       false,
     );
     if (!proceed) { continue; }
+    if (nonInteractive) { sink.step(`Modo --auto: insertando ${what} (valores del schema de upstream, insert-only).`); }
 
     // A whole missing block is inserted as ONE unit, not leaf by leaf: its
     // children come with it, and asking for each would be the per-key
     // prompting this design rejected.
     const targets = gap.wholeBlock ? [gap.block] : gap.paths;
-    const plan = planInsertions(current, schema, targets, release);
+    const plan = planInsertions(current, schema, targets);
     const result = applyInsertions(current, plan);
     if (result.error) {
       sink.warn(`No se insertó \`${gap.block}\`: ${result.error}`);
@@ -1022,7 +1164,7 @@ async function backfillProjectYamlFromSchema(
     return;
   }
   sink.step(`Insertadas ${applied.length} clave(s) en \`${SCHEMA_SOURCE}\`: ${applied.join(', ')}.`);
-  sink.step(`Cada una lleva un comentario \`# NEW in ${release ?? '?'}\` y queda sin valor. Revísalas con \`git diff ${SCHEMA_SOURCE}\`.`);
+  sink.step(`Solo valores, sin comentarios: cada clave está documentada en \`${SCHEMA_FILE}\`. Revísalas con \`git diff ${SCHEMA_SOURCE}\`.`);
 }
 
 // --- METHODOLOGY YAML BLOCK BACK-FILL (qa_assignee, subtask — afterApply hooks) ---
@@ -1256,7 +1398,9 @@ async function resolveSkillFilter(skills: string[]): Promise<Component[]> {
 // "they differ" alone would fire every run. An entry fires ONLY when the
 // UPSTREAM content changed since the last advice, tracked per entry by a
 // content hash under `.template/upstream-sha/`. One nudge per upstream change,
-// never on dry-run (markers are not persisted there).
+// never on dry-run (markers are not persisted there). The one exception is a
+// BLOCKING entry (`PATH_PREREQUISITES`): it fires every run while its arbiter
+// gate fails, because its marker says "seen", never "resolved".
 //
 // `AGENTS.md` (formerly `CLAUDE.md`, promoted by the cross-harness migration)
 // keeps the legacy `claude-md.upstream.sha` marker path so repos that already
@@ -1279,6 +1423,11 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   { path: 'tests/components/UiFixture.ts', reason: 'UI fixture wiring adapted per project' },
   { path: 'tests/components/api/ApiBase.ts', reason: 'KATA L2 HTTP base adapted to the target API' },
   { path: 'tests/components/ui/UiBase.ts', reason: 'KATA L2 UI base adapted to the target app' },
+  // The reporter and the two helpers that carry project wiring. Their pure
+  // neighbours sync through `tests-utils`; these get a drift row with the hunks.
+  { path: 'tests/KataReporter.ts', reason: 'the project\'s reporter: merge upstream\'s outcome records (reports/test-outcomes.json, the run id shared with atc_results.json), without which the board never shows an automated result' },
+  { path: 'tests/utils/decorators.ts', reason: 'the @atc decorator adapted per project: merge upstream\'s AtcResult.playwrightTestId and the runtime test.skip() as SKIP' },
+  { path: 'tests/utils/jiraSync.ts', reason: 'the project\'s TMS write-back: merge upstream\'s Xray body built through the synced tests/utils/xrayResults.ts and its key check before authenticating' },
   // Since the api-login split the generic CLI lives in `scripts/lib/api-login-core.ts`
   // (plainly synced) and the project's auth flow in `scripts/api-login.project.ts`
   // (bootstrapOnlyPaths below). The entry itself stays watched: a repo scaffolded
@@ -1296,11 +1445,13 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   { path: '.agents/project.yaml', reason: 'per-project identity + env map, but upstream keeps ADDING structural blocks (e.g. git_strategy). A project scaffolded before a block existed never learns it should have one.', structural: true },
   { path: 'tsconfig.json', reason: 'project-owned `include` / `exclude`: which directories this repo type-checks. The path aliases every synced file imports through moved to the synced `tsconfig.base.json` this file extends, so a new upstream alias now arrives on its own.' },
   { path: 'eslint.config.js', reason: 'project-owned overrides; .husky/pre-commit runs eslint against this local config. The shared rules and the cli/ import-closure block that guards the updater live in the synced `eslint.config.base.js` this file spreads.' },
-  // The three MCP registries are project-owned since 8.2 (they used to sync
+  { path: '.oxlintrc.json', reason: 'project-owned Oxlint overrides; lint-staged runs oxlint against this local config. The shared rules (KATA plugin, import blocks, Playwright rules) live in the synced `.oxlintrc.base.json` it extends.' },
+  // The MCP registries are project-owned since 8.2 (they used to sync
   // through `agent-root-config`): a consumer adds its own servers there.
   { path: '.mcp.json', reason: 'MCP registry with project-specific servers/vars' },
   { path: 'opencode.jsonc', reason: 'OpenCode MCP registry (paired with .mcp.json)' },
-  { path: '.codex/config.toml', reason: 'Codex MCP registry (paired with .mcp.json / opencode.jsonc; `agents:compat:check` enforces parity across the three)' },
+  { path: '.codex/config.toml', reason: 'Codex MCP registry (paired with .mcp.json / opencode.jsonc; `agents:compat:check` enforces parity across the hosts)' },
+  { path: '.pi/mcp.json', reason: 'Pi MCP registry (paired with .mcp.json; `agents:compat:check` enforces parity across the hosts)' },
   { path: '.claude/settings.json', reason: 'project permissions and hook wiring; never overwritten' },
   // Synced component (`husky`) files that carry the project's own gates. Before
   // 8.2 every run force-applied upstream's copy over a committed merge and
@@ -1557,8 +1708,15 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
     // ANY first-advice entry whose upstream copy hasn't moved since the
     // project's own lock cursor, first-run noise on a migrated repo, not a
     // new upstream change to review.
+    // A BLOCKING entry (a release prerequisite) is re-judged by its arbiter
+    // gate on every run: while the gate fails, the row stays, whatever the
+    // marker says, and it is never seeded silently.
+    const arbiterFails = (entry: ProtectedWatchEntry): boolean => {
+      const prerequisite = prerequisiteFor(entry.path);
+      return prerequisite !== null && !prerequisiteArbiterPasses(prerequisite, cwd);
+    };
     const { advised: drifted, seeded, seededNoUpstreamChange } = splitFirstProjectAdvice(
-      detectProtectedDrift(watchlist, UPSTREAM_DIR, cwd),
+      detectProtectedDrift(watchlist, UPSTREAM_DIR, cwd, arbiterFails),
       { tempDir: UPSTREAM_DIR, lockCursor: priorLockSha || null },
     );
     // Markers FIRST: one nudge per upstream change even if the user ignores
@@ -1572,10 +1730,16 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
     }
 
     const lock = readLock(cwd);
-    const heldBack: HeldBackComponent[] = summary.componentsHeldBack.map(component => ({
-      component,
-      lockCommit: lock.perComponentCommit[component] ?? null,
-    }));
+    const heldBack: HeldBackComponent[] = summary.componentsHeldBack.map((component) => {
+      const skippedHere = summary.skipped.filter(e => e.component === component);
+      return {
+        component,
+        lockCommit: lock.perComponentCommit[component] ?? null,
+        deletions: skippedHere.filter(e => e.classification === 'deleted-upstream').map(e => e.path),
+        skipped: skippedHere.filter(e => e.classification !== 'deleted-upstream').map(e => e.path),
+        failed: summary.failed.filter(f => f.entry.component === component).map(f => f.entry.path),
+      };
+    });
     // Archived skills nudge once too: this run's (the migration result, also
     // handed to the re-exec child) plus any archive entry never reported.
     const archivedSkillsDir = path.join(cwd, MIGRATION_BACKUP_DIR, 'skills');
@@ -1609,6 +1773,7 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
     const findings = collectParityFindings({
       root: cwd,
       upstreamDir: UPSTREAM_DIR,
+      dryRun,
       drift: drifted.map(d => ({ path: d.path, reason: d.reason, structural: d.structural === true, source: d.source })),
       compatErrors,
       compatWarnings,
@@ -1626,11 +1791,18 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
       doctrineDebt: runFacts.doctrineDebt,
       doctrineFile: DOCTRINE_FILE,
       instructionRows: runFacts.instructionRows,
+      keptDeletions: (summary.keptDeletions ?? []).map(k => ({ path: k.path, reason: k.reason })),
       localEdits: (summary.localEditsOverwritten ?? []).map(edit => ({
         ...edit,
         backupPath: summary.backupDir ? path.join(summary.backupDir, edit.path) : null,
       })),
       packageJsonKept: summary.packageJsonKept ?? [],
+      packageJsonAppended: summary.packageJsonAppended ?? [],
+      testSiblingsHeldBack: summary.testSiblingsHeldBack ?? [],
+      boilerplateCopiesRemoved: summary.boilerplateCopiesRemoved ?? [],
+      boilerplateCopiesKept: summary.boilerplateCopiesKept ?? [],
+      boilerplateCleanupBackup: summary.boilerplateCleanupBackup ?? null,
+      selfUpdateRepair: summary.selfUpdateRepair ?? null,
       gates: runFacts.gates,
       pbiCache: runFacts.pbiCache,
       shadowingCommandsMoved: runFacts.shadowingCommandsMoved,
@@ -1665,6 +1837,28 @@ function makeParityHook(sink: ReportSink, priorLockSha: string, dryRun: boolean,
       sink.warn(`No se pudo guardar ${PARITY_PROMPT_PATH}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
+}
+
+/**
+ * A run the self-update aborted (the new updater does not load): no apply ran,
+ * so no parity hook either. Its blocking rows still get the table, the saved
+ * prompt and the copy block, naming the protected file to merge.
+ */
+function reportSelfUpdateBlocked(blocked: NonNullable<RunSummary['selfUpdateBlocked']>, upstreamSha: string, lockSha: string): void {
+  const findings = selfUpdateBlockedFindings(blocked);
+  const report = renderParityReport(findings, { templateRepo: TEMPLATE_REPO, upstreamSha, lockSha, promptFile: PARITY_PROMPT_PATH, dryRun: false });
+  runFacts.parity = { findings, report };
+  const glyph = (state: 'ok' | 'warn' | 'blocked'): string => tui.statusIcon(state === 'blocked' ? 'fail' : state);
+  tui.section('Estado por superficie');
+  process.stdout.write(`${tui.table(['', 'Superficie', 'Detalle'], report.surfaces.map(r => [glyph(r.state), r.label, r.cell]))}\n`);
+  try {
+    const out = path.join(process.cwd(), PARITY_PROMPT_PATH);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, report.fileBody);
+    tui.log.info(`Prompt guardado en ${pc.cyan(PARITY_PROMPT_PATH)}.`);
+  }
+  catch (err) { tui.log.warn(`No se pudo guardar ${PARITY_PROMPT_PATH}: ${err instanceof Error ? err.message : String(err)}`); }
+  process.stdout.write(`\n${pc.dim('────────  COPY PROMPT BELOW  ────────')}\n${report.prompt}\n${pc.dim('────────  COPY PROMPT ABOVE  ────────')}\n\n`);
 }
 
 /** End-of-run visual: per-surface table, the parity prompt, the summary box. */
@@ -1811,7 +2005,9 @@ async function closeUi(status: 'done' | 'done-with-pending' | 'failed' | 'aborte
 
 // --- SINK ---
 function abortOnCancel<T>(v: T | symbol): T {
-  if (tui.isCancel(v)) {
+  // A plain `typeof` narrowing: an adopted app resolves `@clack/prompts` to a
+  // newer minor whose `isCancel` guard no longer narrows `T | symbol` to `T`.
+  if (typeof v === 'symbol' || tui.isCancel(v)) {
     throw Object.assign(new Error('Aborted by user.'), { name: 'ExitPromptError' });
   }
   return v;
@@ -2194,6 +2390,9 @@ async function main(): Promise<void> {
       '.agents/skills/iql-context/references/project-overrides.md',
       ...watchlist.map(e => e.path),
     ],
+    // A kept protected file keeps its own test: upstream's `.test.*` sibling
+    // asserts upstream's copy (testSiblingsToHoldBack in ./lib/updater-drift.ts).
+    holdTestSiblingsOf: watchlist.map(e => e.path),
     // Files inside a synced component that must NEVER be delivered or
     // overwritten by the sync: the generated surfaces (see GENERATED_PATHS).
     // CLAUDE.md is the shim the migration / scaffold writes, REGISTRY.md is
@@ -2223,13 +2422,26 @@ async function main(): Promise<void> {
     // first install and this keeps `bun sync` from putting them back.
     //
     // `.context/ADR/` needs no entry here: `.context` is not a synced component,
-    // so ADRs only ever travel through the scaffold tarball, which prunes them.
+    // so ADRs only ever travel through the scaffold tarball, which prunes the
+    // recorded ones (`ADR-<digits>-*`) and keeps the template and the README. A
+    // prefix entry would drop those two as well, and with `.context` unsynced no
+    // pattern is needed either; the component-registry test holds the invariant. The synced
+    // linters skip a cite of a pruned ADR outside the boilerplate.
     repoOnlyPaths: [
       'docs/reports',
+      // The boilerplate's own tests, fixtures and maintainer-only scripts.
+      ...BOILERPLATE_TEST_PATHS,
       // The files of a harness this project does not use (ADR-0012): it
       // deleted them on purpose, so no detection path re-delivers them.
       ...unusedHarnessPaths(process.cwd()),
     ],
+    // The boilerplate's own unit tests and snapshots, wherever they sit under
+    // cli/, scripts/ and the skills (BOILERPLATE_TEST_PATTERNS).
+    repoOnlyPatterns: BOILERPLATE_TEST_PATTERNS,
+    // A project that still holds upstream's unedited copies of them (they
+    // travelled before) loses those copies, with a backup and a row; inert in
+    // the boilerplate's own checkout, where they are the source.
+    ...(isBoilerplateCheckout(process.cwd()) ? {} : { cleanupRepoOnly: { paths: BOILERPLATE_TEST_PATHS, patterns: BOILERPLATE_TEST_PATTERNS } }),
     // Watchlist files are NOT synced — included in the sparse clone only so
     // the protected-drift detection can read their upstream copies.
     sparseExtraPaths: watchlist.map(e => e.path),
@@ -2323,6 +2535,8 @@ async function main(): Promise<void> {
   // An aborted run has nothing to report: no table, no box, no success line.
   const aborted = summary.aborted === true;
   if (!aborted) { printEndOfRun(summary, parsed.dryRun); }
+  else if (summary.selfUpdateBlocked) { reportSelfUpdateBlocked(summary.selfUpdateBlocked, summary.newHeadSha, priorLockSha); }
+  if (!aborted) { await updateCommunitySkills(sink, parsed, ui?.lang ?? 'es'); }
 
   const verdict = runVerdict({ aborted, dryRun: parsed.dryRun, strict: parsed.strict }, runFacts.parity?.findings ?? []);
   if (verdict.reason) { tui.log.error(verdict.reason); }
@@ -2352,6 +2566,36 @@ async function main(): Promise<void> {
   if (verdict.exitCode !== 0) { process.exit(verdict.exitCode); }
 }
 
+/**
+ * The closing step: `bunx skills update` for the community skills
+ * `cli/install.ts` declares (logic and measured CLI behaviour in
+ * ./lib/user-skills-update.ts). Runs once, after the sync: in a self-update
+ * the parent exits with the re-exec child's code, so only the child gets here.
+ * Warnings only, so neither the exit code nor `--strict` ever depends on it.
+ * The lists load lazily, the way `doctor.ts` loads them: `cli/install.ts`
+ * pulls the installer's prompt dependencies, which a sync must not need
+ * before this point.
+ */
+async function updateCommunitySkills(sink: ReportSink, parsed: ParsedArgs, lang: 'es' | 'en'): Promise<void> {
+  if (parsed.noSkillsUpdate || process.env[SKILLS_UPDATE_OPT_OUT_ENV] === '1') { return; }
+  try {
+    const { PROJECT_LEVEL_SKILLS, USER_LEVEL_SKILLS } = await import('./install.ts');
+    sink.step(lang === 'en' ? 'Community skills: checking for updates' : 'Skills de la comunidad: buscando actualizaciones');
+    await runSkillsUpdate({
+      cwd: process.cwd(),
+      global: USER_LEVEL_SKILLS,
+      project: PROJECT_LEVEL_SKILLS,
+      dryRun: parsed.dryRun,
+      info: msg => sink.step(msg),
+      warn: msg => sink.warn(msg),
+      lang,
+    });
+  }
+  catch (err) {
+    sink.warn(`skills update: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 /** Terminal rows of the preflight: nothing when all is clear (today's output), every warn and block otherwise. */
 function printPreflight(pre: PreflightResult): void {
   for (const c of pre.checks) {
@@ -2365,6 +2609,16 @@ function printPreflight(pre: PreflightResult): void {
 // Guarded so tests can import COMPONENTS and the pure helpers above
 // (extractIndentedYamlBlock, insertBlockAtEndOfSection) without kicking off a sync.
 if (import.meta.main) {
+  sweepStaleCloneDirs();
+  // Every process.exit passes here (Ctrl-C at a prompt, UpdaterAbort, a throw,
+  // a terminal cancel, an empty selection), so none of them leaves the clone.
+  // rmSync is synchronous, which an exit listener requires. SIGINT / SIGTERM
+  // would kill the process without an exit event: turn them into one, with the
+  // shell's exit codes. A SIGKILL is the startup sweep's job.
+  process.on('exit', () => cleanupTempDir(TEMP_DIR));
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
+    process.once(signal, () => process.exit(code));
+  }
   main().catch(async (err: unknown) => {
     if (err instanceof Error && err.name === 'ExitPromptError') {
       tui.cancel('Aborted by user.');

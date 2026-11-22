@@ -112,7 +112,16 @@
     "tests:explain:render": "bun scripts/tests-explain-render.ts",
     "worktree:audit": "bun scripts/worktree-audit.ts",
     "shared:check": "bun scripts/shared-check.ts",
-    "sync": "bun cli/update-boilerplate.ts"
+    "sync": "bun cli/update-boilerplate.ts",
+    "board": "bun run cli/sprint-board/index.ts",
+    "board:check": "bun scripts/board-check.ts",
+    "board:up": "bun run cli/sprint-board/index.ts serve --open --sync-every 10 --discover",
+    "clean": "bun scripts/clean.ts",
+    "context:coverage": "bun scripts/context-coverage.ts",
+    "evidence": "bun cli/evidence-page/index.ts",
+    "lint:cached": "eslint --cache --cache-location node_modules/.cache/eslint/.eslintcache .",
+    "oxlint:check": "oxlint -c .oxlintrc.json",
+    "xray:payload": "bun tests/utils/xrayResults.ts"
   },
   "dependencies": {
     "@clack/prompts": "^1.4.0",
@@ -139,7 +148,9 @@
     "openapi-typescript": "^7.10.1",
     "prettier": "^3.7.4",
     "typescript": "^5.8.3",
-    "varlock": "1.20.0"
+    "varlock": "1.20.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "oxlint": "1.94.0"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [

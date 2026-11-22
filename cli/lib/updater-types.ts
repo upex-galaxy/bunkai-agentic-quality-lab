@@ -214,6 +214,18 @@ export interface LocalEditOverwritten {
   component: string
 }
 
+/**
+ * A file upstream deleted that the project keeps: the person answered "keep",
+ * or (`--auto`) the local copy matches no upstream release of the path, so it
+ * is the project's own content. Either way the deletion is settled: the
+ * component advances and later syncs no longer offer it.
+ */
+export interface KeptDeletion {
+  path: string
+  component: string
+  reason: 'answered' | 'edited'
+}
+
 /** A `package.json` key kept at the project's value although upstream differs (Phase 4.5b, `skip` or `mine`). */
 export interface PackageJsonKeptKey {
   file: string
@@ -224,6 +236,12 @@ export interface PackageJsonKeptKey {
   resolution: 'skip' | 'mine'
 }
 
+/** A boilerplate-only path the cleanup kept: the project edited its copy, protects it, or upstream's copy could not be read. */
+export interface BoilerplateCopyKept {
+  path: string
+  reason: 'edited' | 'protected' | 'unverified'
+}
+
 export interface RunSummary {
   applied: AppliedFile[]
   skipped: DeltaEntry[]
@@ -231,6 +249,8 @@ export interface RunSummary {
   newHeadSha: string
   componentsAdvanced: string[]
   componentsHeldBack: string[]
+  /** Upstream deletions settled by keeping the file (see `KeptDeletion`). */
+  keptDeletions?: KeptDeletion[]
   /**
    * True when a preflight refusal ended the run before any sync (dirty tree,
    * corrupt lock, clone failure, a declined migration or self-update). The
@@ -244,6 +264,20 @@ export interface RunSummary {
   localEditsOverwritten?: LocalEditOverwritten[]
   /** `package.json` keys kept at the project's value this run (upstream differs). */
   packageJsonKept?: PackageJsonKeptKey[]
+  /** `package.json` keys appended this run (planned, on a dry-run), with their upstream value. */
+  packageJsonAppended?: { file: string, section: string, key: string, value: string }[]
+  /** Test siblings of protected files the run did not deliver or overwrite. */
+  testSiblingsHeldBack?: { path: string, protectedPath: string }[]
+  /** Upstream's unedited copies of boilerplate-only files this run removed (`cleanupBoilerplateCopies`). */
+  boilerplateCopiesRemoved?: string[]
+  /** Boilerplate-only paths the project holds that the cleanup kept, with why. */
+  boilerplateCopiesKept?: BoilerplateCopyKept[]
+  /** Where the removed copies were saved (`.backups/update-<ts>/`), when any were removed. */
+  boilerplateCleanupBackup?: string | null
+  /** Protected updater files a parent older than this updater overwrote, and what the re-exec child did about them (`repairParentOverwrites`). */
+  selfUpdateRepair?: { restored: string[], unloadable: string[], backupDir: string | null }
+  /** The self-update was undone and the run aborted: the new updater does not load (`selfUpdateImportError`), with the protected files it kept. */
+  selfUpdateBlocked?: { protectedPaths: string[], error: string }
   /** Paths recorded in `.template/last-apply.json`: the updater's own uncommitted output, exempt from the next dirty-tree guard. */
   lastApplyPaths?: number
   /** Set by the wrapper's parity hook when it saved the prompt file (`UpdaterConfig.promptFile`). */
@@ -344,6 +378,8 @@ export interface PackageJsonSpec {
 export interface PackageJsonKeyDrift {
   localValue: string
   upstreamValue: string
+  /** Upstream's value at the last sync (the lock's `lastSyncedSha`), when the clone holds it. */
+  cursorValue?: string
 }
 
 export interface PackageJsonSectionDelta {
@@ -502,6 +538,19 @@ export interface UpdaterConfig {
   deprecatedFiles: DeprecatedFile[]
   bootstrapOnlyPaths: string[]
   /**
+   * Protected files whose `.test.*` sibling is held back while the project's
+   * copy differs from upstream's (`testSiblingsToHoldBack`). The wrapper passes
+   * the resolved watchlist.
+   */
+  holdTestSiblingsOf?: string[]
+  /**
+   * Boilerplate-only files (the boilerplate's own tests, snapshots, fixtures,
+   * maintainer scripts) to REMOVE from a project that already holds upstream's
+   * unedited copy (`cleanupBoilerplateCopies`). Unset in the boilerplate's own
+   * checkout, where the cleanup is inert.
+   */
+  cleanupRepoOnly?: { paths: string[], patterns: RegExp[] }
+  /**
    * Generated, per-repo files that live INSIDE a synced component but must NEVER
    * be synced (each repo regenerates its own). Matched by exact repo-relative
    * path. Excluded from every detection path — bootstrap, content reconcile, and
@@ -529,6 +578,14 @@ export interface UpdaterConfig {
    * pruned.
    */
   repoOnlyPaths?: string[]
+  /**
+   * On top of `repoOnlyPaths`, matched against the repo-relative path: upstream
+   * paths no consumer receives that a prefix cannot name (a file NAME shape
+   * spread across folders, such as the boilerplate's own unit tests). Applies
+   * to every delivery route, the self-update of the updater included
+   * (`isRepoOnlyForRun`).
+   */
+  repoOnlyPatterns?: RegExp[]
   /**
    * Extra repo-relative paths added to the sparse-checkout of the template
    * clone. Not synced — they exist so afterApply hooks can READ the upstream

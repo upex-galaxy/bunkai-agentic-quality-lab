@@ -5,7 +5,7 @@
  *   bun --no-env-file scripts/launch.ts [--warn] <bin> [args...]
  *
  * Behind the `test*` scripts, `allure:run` and `allure:agent`. It never starts an AI harness:
- * `claude`, `codex` and `opencode` are refused (`HARNESS_BINARIES`), because
+ * `claude`, `codex`, `opencode` and `pi` are refused (`HARNESS_BINARIES`), because
  * `varlock run -- <harness>` would export every `.env` value into the AI's own
  * process, where any command it runs can read them (ADR-0014). A harness opens
  * bare; every MCP server loads `.env` itself through its loader (ADR-0011).
@@ -14,13 +14,6 @@
  * (`.env.provider.schema`), the EMPTY inherited copies of the keys it resolves
  * are dropped, because an empty variable would win over the vault and CI turns
  * every unset secret into one (`withoutEmptyProviderShadows`).
- *
- * A retired key (`RETIRED_KEYS`: nothing in the repo reads it) that `.env` or
- * `.env.local` still assigns would make varlock fail on its leftover `@required`
- * decorator, taking every test run down with it. The child gets a constant
- * placeholder for each one (`neutralizeRetiredKeys`, the same remedy
- * `setup:doctor` applies) and one line names them, so the dead line is deleted
- * rather than forgotten. The placeholder never reaches a real credential.
  *
  *   1. DRIFT NOTICE. varlock lets an inherited process variable win over `.env`
  *      (no flag inverts it), so a stale value from the parent shell would make a
@@ -49,12 +42,11 @@ import { spawnSync } from 'node:child_process';
 import { basename, join } from 'node:path';
 
 import { fileValues, findDrift, hasEnvFiles, loadVarlockMetadata, varlockBin, withoutEmptyProviderShadows } from '../cli/lib/env-drift.ts';
-import { neutralizeRetiredKeys, RETIRED_KEYS } from '../cli/lib/env-schema.ts';
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
 /** The AI harnesses this launcher refuses to start (ADR-0014). */
-export const HARNESS_BINARIES: readonly string[] = ['claude', 'codex', 'opencode'];
+export const HARNESS_BINARIES: readonly string[] = ['claude', 'codex', 'opencode', 'pi'];
 
 /** The drift notice: names and lengths, the reason, the remedy. */
 export function driftMessage(bin: string, hits: DriftHit[]): string[] {
@@ -65,15 +57,6 @@ export function driftMessage(bin: string, hits: DriftHit[]): string[] {
     `Fine when you set it on purpose for this run. If not: unset ${names} (or open a clean terminal).`,
     'Find who exported it: ps eww -p $PPID, walking up the ancestry.',
   ];
-}
-
-/**
- * The retired keys `.env` / `.env.local` still assign, in `RETIRED_KEYS` order.
- * Names only: no value is read, kept or printed.
- */
-export function retiredKeysInFiles(root: string): string[] {
-  const assigned = fileValues(root);
-  return RETIRED_KEYS.filter(key => assigned.has(key.name)).map(key => key.name);
 }
 
 export interface LaunchDeps {
@@ -95,7 +78,7 @@ export function launch(argv: string[], deps: LaunchDeps): number {
   if (HARNESS_BINARIES.includes(basename(bin))) {
     deps.err(`launch: refusing to start ${bin}. This launcher would export every .env value into the AI's own process.`);
     deps.err(`Open it directly instead (\`${bin}\` in the repo folder, or the desktop app): every MCP server loads .env itself.`);
-    deps.err('A `claude` / `codex` / `opencode` script in package.json that runs this launcher is retired upstream: delete it.');
+    deps.err('A `claude` / `codex` / `opencode` / `pi` script in package.json that runs this launcher is retired upstream: delete it.');
     return 2;
   }
 
@@ -106,9 +89,8 @@ export function launch(argv: string[], deps: LaunchDeps): number {
   }
 
   const { env } = withoutEmptyProviderShadows(deps.root, deps.env);
-  const hasFiles = hasEnvFiles(deps.root);
 
-  if (hasFiles) {
+  if (hasEnvFiles(deps.root)) {
     // No usable metadata (a schema that does not parse) skips the comparison:
     // `varlock run` below reports that failure itself.
     const meta = deps.meta(deps.root, env);
@@ -118,12 +100,7 @@ export function launch(argv: string[], deps: LaunchDeps): number {
     }
   }
 
-  const retired = hasFiles ? retiredKeysInFiles(deps.root) : [];
-  if (retired.length > 0) {
-    deps.err(`launch: ${retired.join(', ')} retired (nothing in the repo reads it); the leftover .env line is neutralized for this run. Delete it to silence this line.`);
-  }
-
-  return deps.spawn(varlock, ['run', '--', bin, ...args], retired.length > 0 ? neutralizeRetiredKeys(env, retired) : env);
+  return deps.spawn(varlock, ['run', '--', bin, ...args], env);
 }
 
 if (import.meta.main) {
@@ -135,7 +112,7 @@ if (import.meta.main) {
     env: process.env,
     meta: loadVarlockMetadata,
     varlock: varlockBin,
-    spawn: (cmd, args, env) => spawnSync(cmd, args, { stdio: 'inherit', cwd: REPO_ROOT, env: env as NodeJS.ProcessEnv }).status ?? 1,
+    spawn: (cmd, args, env) => spawnSync(cmd, args, { stdio: 'inherit', cwd: REPO_ROOT, env }).status ?? 1,
     err: line => console.error(line),
   }));
 }

@@ -8,9 +8,9 @@
  *   pre       Preflight: everything knowable in seconds, before any write
  *             (cli/preflight.ts), then one "Empezamos?" confirmation.
  *   team      Which AI agents this project supports, and the questions the
- *             Install phase needs (user-level skills, the Engram plugin).
+ *             Install phase needs (user-level skills, the Engram plugin, RTK).
  *   install   Background lane `downloads`, started as soon as Team is answered
- *             (owner answer Q2): Chromium, Engram wiring, community skills,
+ *             (owner answer Q2): Chromium, Engram wiring, RTK, community skills,
  *             compatibility repair. The questions below are asked meanwhile.
  *   project   `.agents/project.yaml` identity and environments (agents:setup,
  *             absorbed: the page asks, `agents-setup --non-interactive` writes).
@@ -46,13 +46,14 @@
  *   bun setup --variables [--variables-mode local|remote|both] [--dry-run] [--yes]
  *
  * Non-interactive env vars:
- *   INSTALL_AGENTS=claude-code,opencode,codex   Comma-list of agents to configure
+ *   INSTALL_AGENTS=claude-code,opencode,codex,pi   Comma-list of agents to configure
  *   INSTALL_SKIP_ENGRAM=1                 Treat Engram as skipped (legacy alias: INSTALL_SKIP_GENTLE_AI=1)
  *   INSTALL_SKIP_DEPS=1                   Skip the dependency check
  *   INSTALL_SKIP_PLAYWRIGHT=1             Skip the Chromium download
  *   INSTALL_SKIP_AGENTS_SETUP=1           Skip the Project phase
  *   INSTALL_FORCE_AGENTS_SETUP=1          Ask the Project phase even if state shows it ran
  *   INSTALL_FORCE_ENGRAM=1                Re-run `engram setup` even if state shows it ran (legacy alias: INSTALL_FORCE_GENTLE_AI=1)
+ *   INSTALL_FORCE_10_RTK=1                Re-run the RTK step even if state shows it ran
  *   INSTALL_FORCE_COMMUNITY=1             Re-run community skill install even if state shows it ran
  *   INSTALL_FORCE_GITHUB=1                Re-run GitHub remote setup even if a remote is already wired
  *   INSTALL_SKIP_COMMUNITY=1              Skip `bunx skills add`
@@ -63,6 +64,7 @@
  */
 
 import type { Harness } from './lib/harness-selection.ts';
+import type { RtkDeps } from './lib/rtk-setup.ts';
 import type { NextStep, Tile } from './lib/ui/events.ts';
 import type { InstallerUi } from './lib/ui/installer-run.ts';
 import type { AskInput, StepHandle } from './lib/ui/reporter.ts';
@@ -75,6 +77,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
   checkAgentCompatibility,
+  missingHarnessFiles,
   removeShadowingCommands,
   repairClaudeSkillsAlias,
   SHADOWING_COMMANDS_BACKUP_DIR,
@@ -85,6 +88,7 @@ import {
   toSiteSlug,
   writeAtlassianUrlToYaml,
 } from './lib/atlassian-instance.ts';
+import { boardStatusPlan, defaultBoardJql, fillBoardIfValid, loadSyncedCatalogs } from './lib/board-setup.ts';
 import { removeRetiredEnvLines, retiredEnvKeysIn } from './lib/env-schema.ts';
 import { CLI_LOGINS, HARNESS_LEVEL_MCPS } from './lib/harness-level-mcps.ts';
 import {
@@ -98,6 +102,7 @@ import {
 } from './lib/harness-selection.ts';
 import { createInstallerTerminal, PromptCancelled } from './lib/install-terminal.ts';
 import { playwrightBrowsersInstalled } from './lib/playwright-cache.ts';
+import { offerRtk, rtkState } from './lib/rtk-setup.ts';
 import {
   ADAPTERS,
   applySecretsChoice,
@@ -117,7 +122,7 @@ import { runSetupPreflight } from './preflight.ts';
 // Types
 // ============================================================================
 
-export type AgentId = 'claude-code' | 'opencode' | 'codex';
+export type AgentId = 'claude-code' | 'opencode' | 'codex' | 'pi';
 
 type InstallStatus = 'installed' | 'skipped' | 'failed' | 'declined';
 
@@ -137,6 +142,7 @@ export interface AgentDetection {
   opencode: boolean
   codexCli: boolean
   codexConfigured: boolean
+  pi: boolean
 }
 
 interface OptionalBootstrapStatus {
@@ -233,6 +239,7 @@ const REPO_ROOT = resolve(import.meta.dir, '..');
 const STATE_PATH = join(REPO_ROOT, '.template', 'installer.state.json');
 const CLAUDE_MCP_PATH = join(REPO_ROOT, '.mcp.json');
 const OPENCODE_CONFIG_PATH = join(REPO_ROOT, 'opencode.jsonc');
+const PI_MCP_PATH = join(REPO_ROOT, '.pi', 'mcp.json');
 const CODEX_CONFIG_PATH = join(REPO_ROOT, '.codex', 'config.toml');
 const ENV_PATH = join(REPO_ROOT, '.env');
 const ENV_EXAMPLE_PATH = join(REPO_ROOT, '.env.example');
@@ -261,7 +268,7 @@ const ENGRAM_COMPONENT = 'engram';
  * layer is needed.
  */
 
-// The servers the three project MCP files declare. Remote servers whose only
+// The servers the project MCP files declare. Remote servers whose only
 // project-side content was an API key (web search, Postman) are not here any
 // more: they run at harness level, connected once per machine, and the skills
 // resolve them by capability (ADR-0005, D3; the list of moved servers lives in
@@ -277,7 +284,7 @@ const CANONICAL_MCPS = [
 // the user's OS and we refuse to guess. We only verify presence, surface the
 // purpose, and point users to the official docs. `install` is OPTIONAL and only
 // set for genuinely cross-platform commands.
-const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: string, purpose: string, required?: boolean }> = [
+const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: string, purpose: string, required?: boolean, alternatives?: ReadonlyArray<string> }> = [
   {
     name: 'bun',
     docs: 'https://bun.com/',
@@ -293,7 +300,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     // constantly. Claude Code ships its own copy, so this never surfaced there — but
     // OpenCode and Codex fall through to the system binary, and a downstream user hit
     // exactly that while running /git-flow-master. Declaring it is the point of
-    // supporting three harnesses.
+    // supporting several harnesses.
     name: 'rg',
     install: 'brew install ripgrep   # or: apt install ripgrep · winget install BurntSushi.ripgrep.MSVC',
     docs: 'https://github.com/BurntSushi/ripgrep#installation',
@@ -348,14 +355,31 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
     purpose: 'env schema validation + secret injection (optional standalone; the devDependency covers the gates)',
   },
   {
-    // Desktop app (Orca ADE) that also ships a scriptable `orca` CLI. Fully
-    // optional: enables `/orca-orchestration` multi-session coordination.
-    // The boilerplate works identically without it — one-shot subagents
-    // (AGENTS.md §3) remain the default executor.
+    // Desktop app (Orca ADE) that also ships a scriptable `orca` CLI. REQUIRED
+    // by `/sprint-conductor`, which runs only on it and stops with one line
+    // when the gate (binary + reachable runtime) fails. Optional for everything
+    // else: `/agent-orchestration` falls back to one-shot subagents (AGENTS.md §3,
+    // the default executor) and pasted launch lines. `setup:doctor` reports
+    // the gate.
     name: 'orca',
     install: 'brew install --cask stablyai/orca/orca   # macOS. Windows/Linux: download from https://www.onorca.dev/docs/install',
     docs: 'https://www.onorca.dev/docs/cli/overview',
-    purpose: 'multi-session agent orchestration (optional) — used by /orca-orchestration',
+    purpose: 'required by /sprint-conductor; optional for /agent-orchestration (subagents stay the default executor)',
+  },
+  {
+    // The evidence pages (`/evidence-artifact`, `bun run evidence`) run the
+    // skill's `build.py`: Python 3.9+ with Pillow. Nothing else needs it.
+    // Windows usually exposes `py` or `python` and no `python3`, hence the
+    // alternatives; `setup:doctor` checks the version and Pillow.
+    name: 'python3',
+    alternatives: process.platform === 'win32' ? ['py', 'python'] : ['python'],
+    install: process.platform === 'win32'
+      ? 'winget install Python.Python.3.12, then: py -m pip install pillow'
+      : process.platform === 'darwin'
+        ? 'brew install python pillow   # Homebrew Python refuses a bare pip install (PEP 668)'
+        : 'apt install python3 python3-pil   # or a venv: python3 -m venv .venv && .venv/bin/pip install pillow',
+    docs: 'https://www.python.org/downloads/',
+    purpose: 'evidence pages (/evidence-artifact): Python 3.9+ with Pillow; nothing else needs it',
   },
 ];
 
@@ -458,6 +482,27 @@ export const USER_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
   // of items (decision / question / report / table) and the user answers in a
   // browser deck, pasting the Result JSON back into the chat (non-blocking).
   { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'mkd' },
+  // Prose pass for anything a person will read (reports, comments, messages).
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'humanizer' },
+  // Structure pass for instructions and skills an agent reads.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'writing-for-agents' },
+  // Interview in rounds of numbered questions, each with a recommended answer, to stress-test a plan or requirement.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'grilling' },
+  // Builds and checks the shared domain language and its glossary.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'domain-modeling' },
+  // Turns open questions into a questionnaire a person can answer once.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'to-questionnaire' },
+  // End-of-work retrospective that proposes improvements to the agent's environment.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'retro' },
+  // Decision log format (ts, phase, decision, why, evidence, result) for routines and long workers.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'show-me-your-work' },
+  // Sizes what a change can break elsewhere (callers, shared helpers, wire formats) for a risk score.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'blast-radius' },
+  // Diagnosis loop for hard bugs and performance regressions, run before a bug is filed.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'diagnosing-bugs' },
+  // Generic multi-session teaching workspace for any topic, started by hand with /teach.
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'teach' },
+  { package: 'https://github.com/upex-galaxy/agentic-user-skills', skill: 'agent-orchestration' },
 ];
 
 // Matches Claude Code ${VAR} and ${VAR:-default} placeholders in .mcp.json.
@@ -465,7 +510,7 @@ export const MCP_VAR_PATTERN = /\$\{([A-Z][A-Z0-9_]*)(?::-[^}]*)?\}/g;
 // Matches OpenCode {env:VAR} placeholders in opencode.jsonc.
 export const OPENCODE_VAR_PATTERN = /\{env:([A-Z][A-Z0-9_]*)\}/g;
 // Matches the `.env` loader's `"--filter", "A,B"` pair, spelled the same in the
-// three MCP configs (JSON, JSONC and TOML arrays). The names it lists are what
+// MCP configs (JSON, JSONC and TOML arrays). The names it lists are what
 // the server reads from `.env` (MCP_ENV_LOADER_* in
 // cli/lib/agent-compatibility-contracts.ts).
 export const MCP_FILTER_PATTERN = /"--filter"\s*,\s*"([A-Z][A-Z0-9_,]*)"/g;
@@ -855,9 +900,12 @@ export async function detectAgents(options: {
   const claudePath = join(home, '.claude');
   const opencodePath = join(home, '.config', 'opencode');
 
-  const [claudeDirectory, opencodeDirectory] = await Promise.all([
+  const piPath = join(home, '.pi', 'agent');
+
+  const [claudeDirectory, opencodeDirectory, piDirectory] = await Promise.all([
     stat(claudePath).then(s => s.isDirectory(), () => false),
     stat(opencodePath).then(s => s.isDirectory(), () => false),
+    stat(piPath).then(s => s.isDirectory(), () => false),
   ]);
 
   return {
@@ -865,6 +913,7 @@ export async function detectAgents(options: {
     opencode: opencodeDirectory || binaryExists('opencode'),
     codexCli: binaryExists('codex'),
     codexConfigured: existsSync(join(root, '.codex', 'config.toml')),
+    pi: piDirectory || binaryExists('pi'),
   };
 }
 
@@ -873,7 +922,7 @@ export function parseAgentsEnv(raw = process.env.INSTALL_AGENTS): AgentId[] | nu
   const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
   const valid = new Set<AgentId>();
   for (const p of parts) {
-    if (p === 'claude-code' || p === 'opencode' || p === 'codex') { valid.add(p); }
+    if (p === 'claude-code' || p === 'opencode' || p === 'codex' || p === 'pi') { valid.add(p); }
   }
   return [...valid];
 }
@@ -884,18 +933,33 @@ function detectedAgentIds(detected: AgentDetection): AgentId[] {
   if (detected.claudeCode) { out.push('claude-code'); }
   if (detected.opencode) { out.push('opencode'); }
   if (detected.codexCli || detected.codexConfigured) { out.push('codex'); }
+  if (detected.pi) { out.push('pi'); }
   return out;
 }
 
 /**
- * Which agents this repository supports. All three are offered: a teammate may
+ * What a run with nobody to ask may declare on its own: the detected agents whose
+ * harness has a file in this repo. A binary on the machine says nothing about the
+ * project, and an existing project gets no harness it never had (ADR-0026). A repo
+ * with no harness file at all keeps what was detected, so there is still someone
+ * to configure.
+ */
+export function agentsWithFilesHere(found: readonly AgentId[], root = REPO_ROOT): AgentId[] {
+  const here = found.filter(agent => HARNESS_FILES[harnessOfAgent(agent)].some(file => existsSync(join(root, file))));
+  return here.length > 0 ? here : [...found];
+}
+
+/**
+ * Which agents this repository supports. All of them are offered: a teammate may
  * use one this machine does not have. Non-interactive: `INSTALL_AGENTS`, else
- * whatever is detected.
+ * the earlier run's choice, else `agentsWithFilesHere`.
  */
 async function askAgents(detected: AgentDetection, prior: AgentId[]): Promise<AgentId[]> {
   const found = detectedAgentIds(detected);
   const fromEnv = parseAgentsEnv();
-  const preset = fromEnv && fromEnv.length > 0 ? fromEnv : prior.length > 0 ? prior : found;
+  const preset = fromEnv && fromEnv.length > 0
+    ? fromEnv
+    : prior.length > 0 ? prior : NON_INTERACTIVE ? agentsWithFilesHere(found) : found;
   const codexDesc = detected.codexCli
     ? tr('Instalado · CLI; la app de escritorio usa la misma configuración', 'Installed · CLI; the desktop app uses the same repository config')
     : detected.codexConfigured
@@ -917,6 +981,7 @@ async function askAgents(detected: AgentDetection, prior: AgentId[]): Promise<Ag
         { value: 'claude-code', label: 'Claude Code', desc: desc(detected.claudeCode), checked: preset.includes('claude-code') },
         { value: 'codex', label: 'Codex', desc: codexDesc, checked: preset.includes('codex') },
         { value: 'opencode', label: 'OpenCode', desc: desc(detected.opencode), checked: preset.includes('opencode') },
+        { value: 'pi', label: 'Pi', desc: desc(detected.pi), checked: preset.includes('pi') },
       ],
       min: 1,
       minMsg: tr('Elige al menos uno: sin agente no hay a quién configurar.', 'Pick at least one: without an agent there is nothing to configure.'),
@@ -988,12 +1053,28 @@ async function runPlaywrightStep(state: InstallState, forceKeys: Set<string>, la
 /**
  * `engram setup` argument list per agent. The agent slugs this installer
  * uses (claude-code / opencode / codex) are the slugs `engram setup` accepts.
- * Passing the agent explicitly skips its interactive menu.
+ * Passing the agent explicitly skips its interactive menu. `engram setup` does
+ * not name Pi, so a Pi agent gets `ENGRAM_PI_MANUAL` printed instead.
  */
-export function engramSetupArgs(agent: AgentId): string[] {
+export function engramSetupArgs(agent: Exclude<AgentId, 'pi'>): string[] {
   return agent === 'claude-code'
     ? ['setup', agent, '--protocol=slim']
     : ['setup', agent];
+}
+
+/** Registers Engram at Pi's user level; the human runs it, because it writes user config. */
+export const ENGRAM_PI_MANUAL = 'pi mcp add engram --exposure deferred -- engram mcp --tools=agent';
+
+/**
+ * The manual line for a Pi agent, or null without one. Printed on every run
+ * that wires Engram, the one that skips as "already wired" included: the
+ * installer cannot tell whether the human ran it, and a mixed `[claude-code, pi]`
+ * run marks the step done after printing it once.
+ */
+export function engramPiNotice(agents: readonly AgentId[]): string | null {
+  return agents.includes('pi')
+    ? tr(`Pi: conecta Engram a mano, una vez por máquina: ${ENGRAM_PI_MANUAL}`, `Pi: connect Engram by hand, once per machine: ${ENGRAM_PI_MANUAL}`)
+    : null;
 }
 
 /** The Engram Claude Code plugin ships the session hooks `engram setup` does not write. */
@@ -1067,12 +1148,18 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
     return;
   }
   if (!shouldRunStep(state, key, forceKeys) && !FORCE_ENGRAM) {
+    const piNotice = engramPiNotice(agents);
+    if (piNotice) { stepOut(step).info(piNotice); }
     step.end('skipped', tr('ya conectado en una corrida anterior', 'already wired in an earlier run'));
     return;
   }
   const out = stepOut(step);
   let failed = 0;
   for (const agent of agents) {
+    if (agent === 'pi') {
+      out.info(engramPiNotice([agent])!);
+      continue;
+    }
     out.dim(`engram ${engramSetupArgs(agent).join(' ')}`);
     const r = await runStreamed('engram', engramSetupArgs(agent), { step, timeoutMs: 60_000 });
     const ok = r.code === 0;
@@ -1093,6 +1180,77 @@ async function runEngramStep(agents: AgentId[], state: InstallState, forceKeys: 
   markStepDone(state, key);
   step.end(failed > 0 ? 'warn' : 'ok', agents.join(', '));
 }
+
+// LINT.IfChange(rtk-setup)
+const RTK_STEP_KEY = '10-rtk';
+const RTK_DECLINED_KEY = 'rtk:claude-code';
+
+function realRtkDeps(o: { nonInteractive: boolean, confirm: (message: string) => Promise<boolean>, out: Out }): RtkDeps {
+  return {
+    platform: process.platform,
+    nonInteractive: o.nonInteractive,
+    has: binary => which(binary) !== null,
+    run: (cmd, args) => tryRun(cmd, args),
+    readClaudeSettings: () => {
+      try { return readFileSync(join(homedir(), '.claude', 'settings.json'), 'utf8'); }
+      catch { return null; }
+    },
+    confirm: o.confirm,
+    out: o.out,
+  };
+}
+
+async function askRtk(agents: AgentId[], state: InstallState, forceKeys: Set<string>): Promise<boolean | null> {
+  if (!agents.includes('claude-code') || NON_INTERACTIVE) { return null; }
+  if (!shouldRunStep(state, RTK_STEP_KEY, forceKeys) || state.skills[RTK_DECLINED_KEY] === 'declined') { return null; }
+  if (rtkState(realRtkDeps({ nonInteractive: false, confirm: async () => false, out: consoleOut })) === 'ready') { return null; }
+  const answer = await ask<boolean>({
+    id: 'rtk-install',
+    kind: 'confirm',
+    kicker: 'RTK',
+    title: tr('Instalamos RTK para Claude Code?', 'Install RTK for Claude Code?'),
+    why: tr('Comprime la salida de comandos como git status o ls y ahorra tokens. Se instala una vez por máquina, en tu configuración de usuario de Claude Code; si ya está, no se toca.', 'It compresses the output of commands like git status or ls and saves tokens. It installs once per machine, in your Claude Code user config; if it is already there, nothing is touched.'),
+    spec: { yes: tr('Sí, instalarlo', 'Yes, install it'), no: tr('No por ahora', 'Not now') },
+    default: true,
+  });
+  if (!answer) {
+    state.skills[RTK_DECLINED_KEY] = 'declined';
+    saveState(state);
+  }
+  return answer;
+}
+
+async function runRtkStep(agents: AgentId[], state: InstallState, forceKeys: Set<string>, plan: boolean | null, lane: string): Promise<void> {
+  const step = UI!.step({ id: 'rtk', phase: 'install', lane, title: tr('Ahorro de tokens (RTK)', 'Token savings (RTK)') });
+  const out = stepOut(step);
+  const others = agents.filter(a => a !== 'claude-code');
+  if (others.length > 0) {
+    out.info(tr(`Otros agentes (${others.join(', ')}): RTK trae \`rtk init --agent <nombre>\`; no se instala desde aquí.`, `Other agents (${others.join(', ')}): RTK offers \`rtk init --agent <name>\`; it is not installed from here.`));
+  }
+  if (!agents.includes('claude-code')) {
+    step.end('skipped', tr('solo se ofrece para Claude Code', 'only offered for Claude Code'));
+    return;
+  }
+  if (!shouldRunStep(state, RTK_STEP_KEY, forceKeys)) {
+    step.end('skipped', tr('ya resuelto en una corrida anterior', 'already settled in an earlier run'));
+    return;
+  }
+  if (plan === null && !NON_INTERACTIVE) {
+    if (state.skills[RTK_DECLINED_KEY] === 'declined') {
+      step.end('skipped', tr('rechazado antes, no se vuelve a ofrecer', 'declined earlier, not offered again'));
+      return;
+    }
+  }
+  const outcome = await offerRtk(realRtkDeps({ nonInteractive: NON_INTERACTIVE, confirm: async () => plan === true, out }));
+  if (outcome === 'installed' || outcome === 'already-installed') {
+    markStepDone(state, RTK_STEP_KEY);
+    step.end('ok', outcome === 'installed' ? tr('instalado; reinicia Claude Code', 'installed; restart Claude Code') : tr('ya estaba listo', 'already ready'));
+    return;
+  }
+  if (outcome === 'declined') { markStepDone(state, RTK_STEP_KEY); }
+  step.end(outcome === 'failed' ? 'warn' : 'skipped', outcome);
+}
+// LINT.ThenChange(README.md, INSTALLER.md, docs/core/empezar-aqui.html, .agents/skills/agentic-qa-onboard/SKILL.md)
 
 // ============================================================================
 // Install lane: community skills
@@ -1299,6 +1457,7 @@ export async function discoverRequiredEnvVars(
   const claudeMcpPath = root === REPO_ROOT ? CLAUDE_MCP_PATH : join(root, '.mcp.json');
   const openCodeConfigPath = root === REPO_ROOT ? OPENCODE_CONFIG_PATH : join(root, 'opencode.jsonc');
   const codexConfigPath = root === REPO_ROOT ? CODEX_CONFIG_PATH : join(root, '.codex', 'config.toml');
+  const piMcpPath = root === REPO_ROOT ? PI_MCP_PATH : join(root, '.pi', 'mcp.json');
   if (agents.includes('claude-code') && existsSync(claudeMcpPath)) {
     const content = await readFile(claudeMcpPath, 'utf8');
     for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
@@ -1314,6 +1473,11 @@ export async function discoverRequiredEnvVars(
     const raw = await readFile(codexConfigPath, 'utf8');
     collectCodexMcpEnvVars(Bun.TOML.parse(raw), seen);
     collectFilterNames(raw.replace(/^\s*#.*$/gm, ''), seen);
+  }
+  if (agents.includes('pi') && existsSync(piMcpPath)) {
+    const content = await readFile(piMcpPath, 'utf8');
+    for (const m of content.matchAll(MCP_VAR_PATTERN)) { seen.add(m[1]); }
+    collectFilterNames(content, seen);
   }
   return [...seen].sort();
 }
@@ -1422,7 +1586,7 @@ export async function appendVarsToEnv(vars: Record<string, string>): Promise<voi
     const indent = m[1];
     const exportPrefix = m[2] ?? '';
     const key = m[3];
-    if (Object.prototype.hasOwnProperty.call(remaining, key)) {
+    if (Object.hasOwn(remaining, key)) {
       lines[i] = `${indent}${exportPrefix}${key}=${remaining[key]}`;
       delete remaining[key];
     }
@@ -1624,11 +1788,12 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
   const newValues: Record<string, string> = {};
   const stillPending: string[] = [];
   const toAsk: string[] = [];
+  const inShell: string[] = [];
 
   for (const name of required) {
     if ((envValues[name] ?? '').trim().length > 0) { continue; }
     const fromProcessEnv = process.env[name];
-    if (fromProcessEnv && fromProcessEnv.trim().length > 0) { newValues[name] = fromProcessEnv.trim(); continue; }
+    if (fromProcessEnv && fromProcessEnv.trim().length > 0) { inShell.push(name); continue; }
     // OFFERED credentials are owned by the day-0 step, which asks the whole set
     // with the right context; NOT pending (day-0 offers it).
     if (CRITICAL_VAR_NAMES.has(name)) { continue; }
@@ -1641,9 +1806,36 @@ async function configureMcps(agents: AgentId[], state: InstallState): Promise<vo
     else { newValues[name] = value; }
   }
 
+  // A value set in the shell that launched setup is never copied into `.env` by
+  // itself: it may be another project's token, exported for something else.
+  // Interactive: one question per variable, naming where the value is. An
+  // unattended run copies nothing and reports the names (never the values).
+  const notCopied: string[] = [];
+  for (const name of inShell) {
+    const copy = NON_INTERACTIVE
+      ? false
+      : await ask<boolean>({
+          id: `mcp-shell-${name}`,
+          kind: 'confirm',
+          kicker: 'MCP',
+          title: tr(`<code>${name}</code> ya está en tu terminal. La copiamos a <code>.env</code>?`, `<code>${name}</code> is already set in your shell. Copy it into <code>.env</code>?`),
+          why: tr('El valor viene de la terminal que abrió <code>bun setup</code>, no de este proyecto. Los servidores MCP leen solo <code>.env</code>. No se muestra.', 'The value comes from the shell that started <code>bun setup</code>, not from this project. The MCP servers read only <code>.env</code>. It is not shown.'),
+          spec: { yes: tr('Sí, copiarla', 'Yes, copy it'), no: tr('No, la escribo yo', 'No, I will type it') },
+          default: false,
+        });
+    if (copy) { newValues[name] = (process.env[name] ?? '').trim(); }
+    else {
+      notCopied.push(name);
+      stillPending.push(name);
+    }
+  }
+
   const step = UI!.step({ phase: 'creds', why: 'mcp', title });
   const out = stepOut(step);
   await ensureEnvFileExists(out);
+  if (notCopied.length > 0) {
+    out.dim(tr(`En tu terminal, no copiadas a .env: ${notCopied.join(', ')}. Escríbelas en .env si son de este proyecto.`, `Set in your shell, not copied into .env: ${notCopied.join(', ')}. Write them in .env if they belong to this project.`));
+  }
   if (Object.keys(newValues).length > 0) {
     await appendVarsToEnv(newValues);
     out.success(`${tr('Escritas en .env', 'Written to .env')}: ${Object.keys(newValues).join(', ')}`);
@@ -2044,7 +2236,7 @@ function installHintForOS(cli: { name: string, install?: string }): string {
 function verifyExternalClis(state: InstallState): CliResult[] {
   const step = UI!.step({ phase: 'verify', title: tr('Herramientas de línea de comandos', 'Command-line tools') });
   const results: CliResult[] = EXTERNAL_CLIS.map((cli) => {
-    const found = which(cli.name) !== null;
+    const found = [cli.name, ...(cli.alternatives ?? [])].some(name => which(name) !== null);
     const status: CliStatus = found ? 'found' : 'missing';
     state.externalClis[cli.name] = status;
     return { name: cli.name, status, purpose: cli.purpose, install: cli.install, docs: cli.docs };
@@ -2069,7 +2261,7 @@ function verifyExternalClis(state: InstallState): CliResult[] {
 export function migrateAgentIds(value: unknown): AgentId[] {
   if (!Array.isArray(value)) { return []; }
   return [...new Set(value.filter((agent): agent is AgentId =>
-    agent === 'claude-code' || agent === 'opencode' || agent === 'codex'))];
+    agent === 'claude-code' || agent === 'opencode' || agent === 'codex' || agent === 'pi'))];
 }
 
 async function loadPriorState(): Promise<InstallState | null> {
@@ -2220,7 +2412,7 @@ export function mergedHarnesses(existing: readonly Harness[], agents: readonly A
 /**
  * Write the agent selection to `harnesses:` in `.agents/project.yaml`, then
  * OFFER to delete the files of every harness left out (default keep). The
- * boilerplate itself checks all three and is left alone.
+ * boilerplate itself checks every harness and is left alone.
  */
 export async function recordHarnessSelection(agents: readonly AgentId[], root = REPO_ROOT, out: Out = consoleOut): Promise<void> {
   const selection = declaredHarnesses(root);
@@ -2276,6 +2468,19 @@ function removeEmptyParents(root: string, file: string): void {
   }
 }
 
+/** `agents:compat` regenerates; only `bun sync` brings the files of a harness the project declared without them. */
+function agentContractFix(errors: readonly string[]): { es: string, en: string } {
+  const files = declaredHarnesses(REPO_ROOT).source === 'boilerplate' ? [] : missingHarnessFiles(errors);
+  if (files.length === 0) {
+    return { es: 'corre <code>bun run agents:compat</code>.', en: 'run <code>bun run agents:compat</code>.' };
+  }
+  const list = files.map(file => `<code>${file}</code>`).join(', ');
+  return {
+    es: `corre <code>bun sync</code>, que trae ${list}, o quita ese agente de <code>harnesses:</code> en <code>.agents/project.yaml</code>.`,
+    en: `run <code>bun sync</code>, which brings ${list}, or drop that agent from <code>harnesses:</code> in <code>.agents/project.yaml</code>.`,
+  };
+}
+
 function compatibilityStep(lane: string): void {
   const step = UI!.step({ id: 'compat', phase: 'install', lane, title: tr('Enlazar las skills a tus agentes', 'Link the skills to your agents') });
   try {
@@ -2284,8 +2489,10 @@ function compatibilityStep(lane: string): void {
     step.end('ok', `${compatibility.alias ? '<code>.claude/skills</code> → <code>.agents/skills/</code>' : tr('sin alias de Claude', 'no Claude alias')}${moved.length > 0 ? tr(` · movidos a ${SHADOWING_COMMANDS_BACKUP_DIR}/: ${moved.join(', ')}`, ` · moved to ${SHADOWING_COMMANDS_BACKUP_DIR}/: ${moved.join(', ')}`) : ''}`);
   }
   catch (err) {
-    for (const line of (err as Error).message.split('\n').slice(1, 8)) { step.log(line, 'err'); }
-    step.end('failed', tr('El contrato de los agentes quedó incompleto: corre <code>bun run agents:compat</code>.', 'The agent contract is incomplete: run <code>bun run agents:compat</code>.'));
+    const lines = (err as Error).message.split('\n').slice(1);
+    for (const line of lines.slice(0, 8)) { step.log(line, 'err'); }
+    const fix = agentContractFix(lines);
+    step.end('failed', tr(`El contrato de los agentes quedó incompleto: ${fix.es}`, `The agent contract is incomplete: ${fix.en}`));
   }
 }
 
@@ -2847,6 +3054,67 @@ async function jiraCatalogsStep(state: InstallState): Promise<void> {
   saveState(state);
 }
 
+/**
+ * The Sprint Board's status buckets, offered right after the catalogs are
+ * synced: before that no workflow is known, and the Project phase (which runs
+ * earlier) could never suggest one. One confirmation for every suggested
+ * bucket, then the ticket query. Written only when `board:check` accepts the
+ * result (`fillBoardIfValid`), so a missing key or host leaves the yaml alone.
+ */
+async function boardStatusesStep(): Promise<void> {
+  const title = tr('Estados del Sprint Board', 'Sprint Board statuses');
+  const catalogs = loadSyncedCatalogs(REPO_ROOT);
+  const text = existsSync(PROJECT_YAML_FILE) ? readFileSync(PROJECT_YAML_FILE, 'utf8') : '';
+  const plan = boardStatusPlan(text, catalogs.workflows);
+  if (plan.suggestions.length === 0) {
+    UI!.step({ phase: 'jira', title }).end('skipped', plan.note ?? tr('cada estado ya está en una columna', 'every status already has a bucket'));
+    return;
+  }
+  const byBucket = new Map<string, string[]>();
+  for (const sg of plan.suggestions) { byBucket.set(`${sg.domain}.${sg.bucket}`, [...(byBucket.get(`${sg.domain}.${sg.bucket}`) ?? []), sg.slug]); }
+  const listing = [...byBucket].map(([bucket, slugs]) => `<code>${bucket}</code>: ${slugs.join(', ')}`).join('<br>');
+  const go = await ask<boolean>({
+    id: 'board-statuses',
+    kind: 'confirm',
+    kicker: tr('Opcional', 'Optional'),
+    title: tr(`Ordenamos los ${plan.suggestions.length} estados de tu Jira en las columnas del Sprint Board?`, `Sort your Jira's ${plan.suggestions.length} statuses into the Sprint Board buckets?`),
+    g: 'jira',
+    why: tr(`Sugerido por la categoría y el nombre de cada estado. Las columnas que queden vacías se escriben como <code>[]</code>.<br>${listing}`, `Suggested from each status's category and name. Buckets left empty are written as <code>[]</code>.<br>${listing}`),
+    spec: { yes: tr('Sí, ordenarlos', 'Yes, sort them'), no: tr('Después', 'Later') },
+    default: false,
+  });
+  if (!go) {
+    UI!.step({ phase: 'jira', title }).end('skipped', tr('Después: <code>bun run agents:setup</code>', 'Later: <code>bun run agents:setup</code>'));
+    return;
+  }
+  let jql: string | null = null;
+  if (plan.needsJql) {
+    let key = '';
+    try { key = readProjectValues().key; }
+    catch { key = ''; }
+    const fallback = defaultBoardJql(key) ?? '';
+    const values = await ask<string[]>({
+      id: 'board-jql',
+      kind: 'text',
+      kicker: tr('Sprint Board', 'Sprint Board'),
+      title: tr('Qué tickets muestra el Sprint Board?', 'Which tickets does the Sprint Board show?'),
+      g: 'jira',
+      why: tr('Una consulta JQL: por defecto, las historias del sprint abierto de tu proyecto.', 'A JQL query: by default, the stories of your project\'s open sprint.'),
+      spec: { fields: [{ id: 'jql', label: 'board.jql', short: 'JQL', placeholder: 'project = PROJ AND sprint in openSprints() AND issuetype = Story' }], cta: tr('Guardar', 'Save') },
+      default: [fallback],
+    });
+    jql = (values[0] ?? '').trim() || null;
+  }
+  const step = UI!.step({ phase: 'jira', title });
+  const result = fillBoardIfValid(text, { suggestions: plan.suggestions, jql }, catalogs);
+  if (!result.ok) {
+    step.end('warn', `${tr('Sin escribir: <code>bun run board:check</code> lo rechazaría', 'Not written: <code>bun run board:check</code> would refuse it')} (${result.errors[0]}). ${tr('Completa eso y corre <code>bun run agents:setup</code>.', 'Fill that in, then run <code>bun run agents:setup</code>.')}`);
+    return;
+  }
+  writeFileSync(PROJECT_YAML_FILE, result.text, 'utf8');
+  step.end('ok', tr(`${plan.suggestions.length} estados en sus columnas${jql ? ', board.jql escrito' : ''} · <code>bun run board:check</code>`, `${plan.suggestions.length} statuses bucketed${jql ? ', board.jql written' : ''} · <code>bun run board:check</code>`));
+}
+
 async function jiraCheckStep(state: InstallState): Promise<void> {
   const title = tr('Manifiesto de Jira', 'Jira manifest');
   if (state.postInstall.jiraCheck === 'completed') { UI!.step({ phase: 'jira', title }).end('skipped', tr('ya validado', 'already validated')); return; }
@@ -2892,6 +3160,7 @@ async function jiraPhase(state: InstallState): Promise<void> {
   }
   await acliAuthStep(state);
   await jiraCatalogsStep(state);
+  await boardStatusesStep();
   // Safety net (anti STALE-PATH): every Jira catalog the skills reference exists.
   const written = await ensureJiraCatalogPlaceholders();
   if (written.length > 0) {
@@ -2974,13 +3243,16 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
     next.push({ title: tr('Inicia sesión en acli', 'Sign in to acli'), text: tr('La skill /acli la necesita. La sesión queda en <code>~/.config/acli/</code>.', 'The /acli skill needs it. The session lives in <code>~/.config/acli/</code>.'), cmd: MANUAL_ACLI_LOGIN });
   }
   if (!SKIP_JIRA && (state.postInstall.jiraSyncFields !== 'completed' || state.postInstall.jiraSyncWorkflows !== 'completed')) {
-    next.push({ title: tr('Sincroniza los catálogos de Jira', 'Sync the Jira catalogs'), text: tr('Agrega <code>--upex</code> a cada uno para el estándar de UPEX si no eres administrador.', 'Add <code>--upex</code> to each for the UPEX standard if you are not an administrator.'), cmd: 'bun run jira:sync-fields && bun run jira:sync-workflows' });
+    next.push({ title: tr('Sincroniza los catálogos de Jira', 'Sync the Jira catalogs'), text: tr('Agrega <code>--upex</code> a cada uno para el estándar de UPEX si no eres administrador. Después corre <code>bun run agents:setup</code>: ordena los estados del Sprint Board en sus columnas.', 'Add <code>--upex</code> to each for the UPEX standard if you are not an administrator. Then run <code>bun run agents:setup</code>: it sorts the Sprint Board statuses into their buckets.'), cmd: 'bun run jira:sync-fields && bun run jira:sync-workflows' });
   }
   else if (!SKIP_JIRA && state.postInstall.jiraCheck !== 'completed') {
     next.push({ title: tr('Valida el manifiesto de Jira', 'Validate the Jira manifest'), cmd: 'bun run jira:check' });
   }
-  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : 'opencode';
+  const opener = state.agents.includes('claude-code') ? 'claude' : state.agents.includes('codex') ? 'codex' : state.agents.includes('opencode') ? 'opencode' : 'pi';
   next.push({ title: tr('Abre tu agente en esta carpeta', 'Open your agent in this folder'), text: tr('Ábrelo directo, sin envolverlo en otro comando: cada servidor MCP lee <code>.env</code> por su cuenta, así ningún valor llega al shell del agente.', 'Open it directly, without wrapping it in another command: every MCP server reads <code>.env</code> itself, so no value reaches the agent\'s shell.'), cmd: opener });
+  if (state.agents.includes('pi')) {
+    next.push({ title: tr('Confía esta carpeta en Pi', 'Trust this folder in Pi'), text: tr('Sin esa confianza, Pi carga <code>AGENTS.md</code> y nada más: ni skills, ni MCP, ni el adaptador. Dentro de Pi: <code>/trust</code>.', 'Without it, Pi loads <code>AGENTS.md</code> and nothing else: no skills, no MCP, no adapter. Inside Pi: <code>/trust</code>.') });
+  }
   next.push({ title: tr('Recorre el stack', 'Tour the stack'), text: tr('Explica el flujo de QA: sprint testing, documentación, automatización, regresión.', 'Explains the QA flow: sprint testing, documentation, automation, regression.'), cmd: '/agentic-qa-onboard' });
   next.push({ title: tr('Mapea tu proyecto', 'Map your project'), text: tr('Lee la app bajo prueba y genera el PRD, el SRS y el glosario.', 'Reads the app under test and generates the PRD, the SRS and the glossary.'), cmd: '/project-discovery' });
   if (state.engram.status !== 'installed' && !SKIP_ENGRAM) {
@@ -3258,7 +3530,7 @@ async function main(): Promise<void> {
   ui.phaseEnd('pre', pre.verdict === 'warn' ? 'warn' : 'done', pre.verdict === 'warn' ? tr(`${pre.checks.filter(c => c.state === 'warn').length} aviso(s)`, `${pre.checks.filter(c => c.state === 'warn').length} warning(s)`) : undefined);
 
   // ── team ───────────────────────────────────────────────────────────────
-  ui.phase('team', tr('El boilerplate trae instrucciones y skills para tres agentes de IA. Configuramos solo los que uses.', 'The boilerplate ships instructions and skills for three AI agents. We configure only the ones you use.'));
+  ui.phase('team', tr('El boilerplate trae instrucciones y skills para varios agentes de IA. Configuramos solo los que uses.', 'The boilerplate ships instructions and skills for several AI agents. We configure only the ones you use.'));
   const engram = detectEngram();
   state.engram = { status: engram.status, version: engram.version, checkedAt: new Date().toISOString() };
   const detected = await detectAgents();
@@ -3302,6 +3574,7 @@ async function main(): Promise<void> {
       default: true,
     });
   }
+  const rtk = await askRtk(agents, state, forceKeys);
   const pickedUserSkills = await askUserLevelSkills(state, forceKeys, agents);
   ui.phaseEnd('team');
 
@@ -3311,6 +3584,7 @@ async function main(): Promise<void> {
     await runDepsStep(state, forceKeys, lane);
     await runPlaywrightStep(state, forceKeys, lane);
     await runEngramStep(agents, state, forceKeys, { run: engramRun, plugin }, lane);
+    await runRtkStep(agents, state, forceKeys, rtk, lane);
     await runCommunityStep(agents, state, 'project', forceKeys, null, lane);
     await runCommunityStep(agents, state, 'global', forceKeys, pickedUserSkills, lane);
     compatibilityStep(lane);
@@ -3371,7 +3645,8 @@ async function main(): Promise<void> {
     if (check.ok) { step.end('ok'); }
     else {
       for (const e of check.errors.slice(0, 8)) { step.log(e, 'err'); }
-      step.end('warn', tr('Corre <code>bun run agents:compat</code>.', 'Run <code>bun run agents:compat</code>.'));
+      const fix = agentContractFix(check.errors);
+      step.end('warn', tr(fix.es, fix.en));
     }
   }
   await retireHarnessCopies();

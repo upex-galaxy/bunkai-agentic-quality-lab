@@ -90,7 +90,9 @@
               <td>La sección de modos del <code>SKILL.md</code> de ese skill</td>
               <td>
                 Tú, con <code>/&lt;skill&gt; &lt;modo&gt;</code> en Claude Code, o nombrando skill y
-                modo en prosa en OpenCode y Codex. Sin modo reconocible, el skill pregunta.
+                modo en prosa en OpenCode y Codex, o con
+                <code>/skill:&lt;skill&gt; &lt;modo&gt;</code> en Pi. Sin modo reconocible, el skill
+                pregunta.
               </td>
             </tr>
             <tr>
@@ -145,11 +147,9 @@
               </td>
             </tr>
             <tr>
-              <td><strong>Un agente</strong>: Claude Code, OpenCode o Codex (CLI o Desktop)</td>
+              <td><strong>Un agente</strong>: Claude Code, OpenCode, Codex (CLI o Desktop) o Pi</td>
               <td>última</td>
-              <td>
-                Bloquea. Sin ninguno de los tres, el preflight se detiene antes de escribir nada.
-              </td>
+              <td>Bloquea. Sin ninguno, el preflight se detiene antes de escribir nada.</td>
             </tr>
             <tr>
               <td><code>git</code> y <code>tar</code></td>
@@ -270,20 +270,21 @@ bun setup</code></pre>
         <li>
           <strong>Tu equipo</strong>
           <p>
-            Qué agentes soporta el proyecto: Claude Code, OpenCode o Codex. Tu elección queda en
+            Qué agentes soporta el proyecto: Claude Code, OpenCode, Codex o Pi. Tu elección queda en
             <code>harnesses:</code> (<code>.agents/project.yaml</code>) y te ofrece borrar los
             archivos de los que dejaste fuera (por defecto los conserva). Aquí eliges también los
             skills de nivel usuario, una casilla por skill: el que desmarcas queda registrado como
-            rechazado y no se vuelve a ofrecer. También pregunta si conectar el plugin de Engram.
+            rechazado y no se vuelve a ofrecer. También pregunta si conectar el plugin de Engram y,
+            solo en Claude Code, si instalar RTK.
           </p>
         </li>
         <li>
           <strong>Instalación en segundo plano</strong>
           <p>
             Arranca en cuanto respondes Tu equipo: dependencias, los navegadores de Playwright,
-            Engram con <code>engram setup</code> en cada agente elegido, los skills de la comunidad
-            y la reparación de compatibilidad. No pregunta nada; las fases siguientes se responden
-            mientras descarga.
+            Engram con <code>engram setup</code> en cada agente elegido, RTK (solo Claude Code, si
+            dijiste que sí en Tu equipo), los skills de la comunidad y la reparación de
+            compatibilidad. No pregunta nada; las fases siguientes se responden mientras descarga.
           </p>
         </li>
         <li>
@@ -351,8 +352,9 @@ bun setup</code></pre>
           ofrece una vez por sesión. El hook <code>pre-push</code> (vía
           <code>bun run git:policy verify</code>) solo te frena con ese mensaje si el bloque
           <code>git_strategy:</code> de <code>.agents/project.yaml</code> falta o no tiene
-          estrategia; con el bloque presente, lo que reporta es la diferencia entre la política
-          declarada y la que aplica GitHub.
+          estrategia. Con el bloque presente reporta la diferencia entre la política declarada y la
+          que aplica GitHub: mientras la estrategia siga heredada (o no haya un origin en GitHub) la
+          muestra como aviso y deja pasar el push; una vez elegida, esa diferencia frena el push.
         </p>
       </div>
       <p>
@@ -424,8 +426,8 @@ bun setup</code></pre>
         hook, y una app de escritorio (Claude Desktop, Codex Desktop, OpenCode desktop) o un worker
         lanzado de forma nativa no trae ninguna variable en su entorno. Por eso ningún MCP depende
         del entorno del harness: cada servidor que necesita valores de <code>.env</code> arranca a
-        través del mismo loader, igual en los tres hosts (<code>.mcp.json</code>,
-        <code>opencode.jsonc</code> y <code>.codex/config.toml</code>):
+        través del mismo loader, igual en todos los hosts (<code>.mcp.json</code>,
+        <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y <code>.pi/mcp.json</code>):
       </p>
       <pre
         data-lang="bash"
@@ -464,7 +466,8 @@ bun setup</code></pre>
       </ol>
       <pre data-lang="bash"><code>claude     # Claude Code
 opencode   # OpenCode
-codex      # Codex CLI (Codex Desktop usa la misma config del repo)</code></pre>
+codex      # Codex CLI (Codex Desktop usa la misma config del repo)
+pi         # Pi, pelado y nunca dentro de un loader</code></pre>
       <p>
         Abre el harness tal cual en la carpeta del repo, o con su app de escritorio: no hace falta
         ningún script. Cada servidor MCP lee <code>.env</code> por su cuenta con el loader filtrado
@@ -614,6 +617,15 @@ codex      # Codex CLI (Codex Desktop usa la misma config del repo)</code></pre>
               <td>ATR, comentario de QA y bugs</td>
             </tr>
             <tr>
+              <td>Execution sin ticket</td>
+              <td>a demanda, en el sprint o después</td>
+              <td><code>/exploratory-testing</code></td>
+              <td>
+                Escenarios candidatos ejecutados en vivo, marcados NEW, WEAK o COVERED contra la
+                cobertura que ya existe
+              </td>
+            </tr>
+            <tr>
               <td>Documentation</td>
               <td>después del sprint</td>
               <td><code>/test-documentation</code></td>
@@ -653,7 +665,7 @@ codex      # Codex CLI (Codex Desktop usa la misma config del repo)</code></pre>
           <p>
             Historias en Backlog con ACs flojos. Refina en lote, deja preguntas para PO y Dev,
             escribe el ATP en el campo de la historia y mueve el estado
-            <code>backlog → shift_left_qa → estimation</code>. La feature aún no existe: no hay
+            <code>backlog → shift_left_qa → ready_for_dev</code>. La feature aún no existe: no hay
             ejecución.
           </p>
         </div>
@@ -664,6 +676,25 @@ codex      # Codex CLI (Codex Desktop usa la misma config del repo)</code></pre>
             Ticket en "Ready For QA" o un retest de bug. Planifica, explora UI, API y DB, y reporta
             ATP, ATR, ATS y bugs en el TMS. Si la historia pasó por Shift-Left dentro de la ventana
             que declara <code>/sprint-testing</code>, se salta parte de la planificación.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge accent">Sin ticket</span>
+          <h3>/exploratory-testing</h3>
+          <p>
+            Un módulo, un flujo o la app entera, sin historia de por medio. Arma un charter, reparte
+            el reconocimiento entre varios agentes, intenta refutar cada hallazgo y te pregunta si
+            lo observado es lo esperado. Solo pasa a documentación lo que no estaba cubierto.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge accent">Sprint en flota</span>
+          <h3>/sprint-conductor</h3>
+          <p>
+            El sprint entero corrido por varios testers a la vez, uno por ticket, y el owner mirando
+            todo desde el Sprint Board. El conductor no prueba: arranca, vigila el entorno de
+            pruebas, cierra cada worker verificando sus artefactos y retoma la flota después de un
+            reinicio. Necesita Orca.
           </p>
         </div>
         <div class="card">
@@ -819,8 +850,9 @@ subagente (contexto limpio)
       </p>
       <p>
         Existe un segundo ejecutor opcional, el worker supervisado: una sesión persistente con la
-        que sigues hablando, coordinada por <code>/orca-orchestration</code>. Solo aparece si el
-        binario <code>orca</code> está instalado y su runtime responde.
+        que sigues hablando, coordinada por <code>/agent-orchestration</code> (una skill de usuario
+        que instala <code>bun setup</code>). Solo aparece si el binario <code>orca</code> está
+        instalado y su runtime responde.
       </p>
 
       <h3 id="circuito-cli">Circuito 3: auto-carga de skills por CLI</h3>
@@ -831,12 +863,12 @@ subagente (contexto limpio)
       </p>
       <h2 id="mcps">Los MCPs del repo</h2>
       <p>
-        Los declara <code>.mcp.json</code> y existen igual en <code>opencode.jsonc</code> y
-        <code>.codex/config.toml</code>. Solo viven ahí servers locales: los que leen valores de
-        <code>.env</code> (la base de datos, la API, el bot de Slack) y el de documentación, que no
-        necesita clave. El navegador no es un MCP: es <code>/playwright-cli</code>. La regla
-        general: primero el CLI (gasta menos tokens) y el MCP como respaldo, salvo donde el MCP es
-        la herramienta principal.
+        Los declara <code>.mcp.json</code> y existen igual en <code>opencode.jsonc</code>,
+        <code>.codex/config.toml</code> y <code>.pi/mcp.json</code>. Solo viven ahí servers locales:
+        los que leen valores de <code>.env</code> (la base de datos, la API, el bot de Slack) y el
+        de documentación, que no necesita clave. El navegador no es un MCP: es
+        <code>/playwright-cli</code>. La regla general: primero el CLI (gasta menos tokens) y el MCP
+        como respaldo, salvo donde el MCP es la herramienta principal.
       </p>
       <p>
         Qué hace cada uno y cuándo se usa está en la tabla de MCPs de
@@ -849,8 +881,9 @@ subagente (contexto limpio)
         La búsqueda web y Postman no están en <code>.mcp.json</code> a propósito: son servers
         remotos cuyo único contenido del lado del proyecto era una API key, así que se conectan una
         vez por máquina a nivel del harness (un conector de claude.ai o un server de usuario en
-        Claude Code, la config global de OpenCode, <code>codex mcp add</code> en Codex) y los skills
-        los resuelven por capacidad, sea cual sea el prefijo. Cómo conectarlos por harness:
+        Claude Code, la config global de OpenCode, <code>codex mcp add</code> en Codex,
+        <code>pi mcp add</code> en Pi) y los skills los resuelven por capacidad, sea cual sea el
+        prefijo. Cómo conectarlos por harness:
         <a href="variables-de-entorno.html#mcps">Variables de entorno</a>. El MCP de Atlassian
         tampoco está: es opt-in y se documenta en
         <code>.agents/skills/agentic-qa-core/references/mcp-atlassian-optin.md</code>. Jira y Xray
@@ -864,10 +897,14 @@ subagente (contexto limpio)
         Engram es un servidor MCP que guarda memoria estructurada y sobrevive a sesiones y
         compactaciones. <code>bun setup</code> lo conecta a cada harness con
         <code>engram setup</code>, a nivel de usuario, fuera del repo. Ese comando registra el
-        servidor de memoria y nada más. En Claude Code, además, ofrece instalar el plugin de Engram
-        (<code>claude plugin install engram@engram</code>), que trae los hooks de sesión. El
-        boilerplate no usa la capa de workflow de gentle-ai: los skills de workflow ya cubren Plan,
-        Code y Verify.
+        servidor de memoria y nada más. <code>engram setup</code> no nombra a Pi, así que para Pi el
+        instalador imprime la línea que corres a mano:
+        <code>pi mcp add engram --exposure deferred -- engram mcp --tools=agent</code>, en cada
+        corrida con Pi, también cuando Engram ya estaba conectado, porque no puede saber si la
+        corriste. En Claude Code, además, ofrece instalar el plugin de Engram (<code
+          >claude plugin install engram@engram</code
+        >), que trae los hooks de sesión. El boilerplate no usa la capa de workflow de gentle-ai:
+        los skills de workflow ya cubren Plan, Code y Verify.
       </p>
       <p>
         Dos cosas conviene saber. El agente guarda solo cuando él llama a <code>mem_save</code>;
@@ -908,6 +945,13 @@ subagente (contexto limpio)
         </table>
       </div>
       <p>Si saltas Engram, todo sigue funcionando, pero cada sesión empieza sin memoria.</p>
+      <p>
+        En Claude Code, <code>bun setup</code> también ofrece RTK, un compresor de la salida de
+        comandos como <code>git status</code> que ahorra tokens (<code>rtk gain</code> muestra el
+        ahorro). Se instala una vez por máquina, a nivel de usuario, solo si respondes que sí en una
+        corrida interactiva, y si ya está instalado no toca nada. En una corrida no interactiva
+        imprime el comando manual. Para quitarlo: <code>rtk init --global --uninstall</code>.
+      </p>
 
       <h2 id="chuleta">Chuleta: quiero X, ejecuto Y</h2>
       <p>
@@ -915,7 +959,8 @@ subagente (contexto limpio)
         <code>package.json</code>. Los skills se muestran en la forma de Claude Code (<code
           >/&lt;skill&gt; &lt;modo&gt;</code
         >); en OpenCode y Codex se piden en prosa ("cargá la skill <code>&lt;skill&gt;</code>, modo
-        <code>&lt;modo&gt;</code>"), como explica <a href="#comandos">Skill y modo</a>.
+        <code>&lt;modo&gt;</code>"), y en Pi con <code>/skill:&lt;skill&gt; &lt;modo&gt;</code>,
+        como explica <a href="#comandos">Skill y modo</a>.
       </p>
       <div class="table-wrap">
         <table>
@@ -982,6 +1027,14 @@ subagente (contexto limpio)
               <td><code>/sprint-testing</code> con la clave o el número de sprint</td>
             </tr>
             <tr>
+              <td>Explorar un módulo, un flujo o la app sin ticket</td>
+              <td><code>/exploratory-testing</code></td>
+            </tr>
+            <tr>
+              <td>Correr el sprint en flota y mirarlo desde el Sprint Board</td>
+              <td><code>/sprint-conductor</code></td>
+            </tr>
+            <tr>
               <td>Documentar tests en Jira/Xray con ROI</td>
               <td><code>/test-documentation</code></td>
             </tr>
@@ -996,6 +1049,10 @@ subagente (contexto limpio)
             <tr>
               <td>Anotar una captura de un bug visual</td>
               <td>"anota este bug" (<code>bug-screenshot-annotation</code>)</td>
+            </tr>
+            <tr>
+              <td>Armar y publicar la página de evidencia de un ticket o un bug</td>
+              <td>"publica la evidencia" (<code>evidence-artifact</code>)</td>
             </tr>
             <tr>
               <td>Traer un issue de Jira con todos sus campos</td>
@@ -1070,6 +1127,10 @@ subagente (contexto limpio)
               <td><code>/test-documentation repair-traceability</code></td>
             </tr>
             <tr>
+              <td>Pasar a AUTOMATED los TCs cuyo código ya está en la rama de producción</td>
+              <td><code>/test-documentation post-promotion</code></td>
+            </tr>
+            <tr>
               <td>Explicar en lenguaje llano qué hacen los tests, en una página HTML</td>
               <td><code>/test-automation explain &lt;target&gt;</code></td>
             </tr>
@@ -1091,7 +1152,7 @@ subagente (contexto limpio)
             </tr>
             <tr>
               <td>Paralelizar el sprint en varias sesiones</td>
-              <td><code>/orca-orchestration</code></td>
+              <td><code>/agent-orchestration</code></td>
             </tr>
             <tr>
               <td>Preparar un worktree nuevo (o revisar uno antes de borrarlo)</td>
@@ -1123,8 +1184,8 @@ subagente (contexto limpio)
         instala <code>bun setup</code> a nivel de proyecto. Además hay skills de usuario (la lista
         <code>USER_LEVEL_SKILLS</code> de <code>cli/install.ts</code>): el agente carga sin
         preguntar las que una regla del repo o tus propias instrucciones nombran para un momento
-        concreto (por ejemplo <code>mkd</code> cuando hay más de tres decisiones) y te pide permiso
-        para cualquier otra.
+        concreto (por ejemplo <code>mkd</code> cuando hay una decisión pesada, con tradeoffs reales)
+        y te pide permiso para cualquier otra.
       </p>
 
       <h3 id="skills-workflow">Workflow: los stages del pipeline</h3>
@@ -1142,6 +1203,22 @@ subagente (contexto limpio)
           <h3>sprint-testing</h3>
           <p>
             QA manual por issue o por sprint entero. Produce ATP, ATS, ATR, comentario de QA y bugs.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge accent">Execution sin ticket</span>
+          <h3>exploratory-testing</h3>
+          <p>
+            Exploración por módulo, flujo o barrido completo. Produce hallazgos verificados y
+            escenarios candidatos con su marca de cobertura.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge accent">Sprint en flota</span>
+          <h3>sprint-conductor</h3>
+          <p>
+            Conduce una flota de workers de sprint-testing desde el Sprint Board: arranque,
+            vigilancia del entorno, cierre verificado y retoma. Requiere Orca.
           </p>
         </div>
         <div class="card">
@@ -1189,9 +1266,9 @@ subagente (contexto limpio)
       <p>
         No hay archivos de comando. Un skill se invoca por su nombre más un modo: en Claude Code,
         <code>/project-context data</code>; en OpenCode y Codex, en prosa ("carga
-        <code>project-context</code>, modo <code>data</code>"). El primer token de tus argumentos
-        que coincide con un modo es el modo; el resto se le pasa al skill. Si ninguno coincide, el
-        skill pregunta.
+        <code>project-context</code>, modo <code>data</code>"); en Pi,
+        <code>/skill:project-context data</code>. El primer token de tus argumentos que coincide con
+        un modo es el modo; el resto se le pasa al skill. Si ninguno coincide, el skill pregunta.
       </p>
       <p>
         Una fila de ejemplo; los modos de cada skill están en su <code>SKILL.md</code> y el catálogo
@@ -1273,6 +1350,26 @@ subagente (contexto limpio)
         </a>
         <a
           class="card"
+          href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/exploratory-testing/how-it-works.es.html"
+          target="_blank"
+          rel="noopener"
+        >
+          <span class="badge accent">Exploración</span>
+          <h3>exploratory-testing</h3>
+          <p>La exploración sin ticket, del charter al handoff.</p>
+        </a>
+        <a
+          class="card"
+          href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/sprint-conductor/how-it-works.es.html"
+          target="_blank"
+          rel="noopener"
+        >
+          <span class="badge accent">Flota</span>
+          <h3>sprint-conductor</h3>
+          <p>Un sprint en flota, mirado desde el Sprint Board.</p>
+        </a>
+        <a
+          class="card"
           href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/test-documentation/how-it-works.es.html"
           target="_blank"
           rel="noopener"
@@ -1313,12 +1410,12 @@ subagente (contexto limpio)
         </a>
         <a
           class="card"
-          href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/orca-orchestration/how-it-works.es.html"
+          href="https://upex-galaxy.github.io/agentic-qa-boilerplate/decks/user-level-skills/agent-orchestration/how-it-works.es.html"
           target="_blank"
           rel="noopener"
         >
           <span class="badge">Orquestación</span>
-          <h3>orca-orchestration</h3>
+          <h3>agent-orchestration</h3>
           <p>Un conductor y una flota de workers supervisados.</p>
         </a>
         <a
