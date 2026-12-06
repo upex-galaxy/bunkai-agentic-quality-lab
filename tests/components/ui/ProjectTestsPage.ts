@@ -202,7 +202,7 @@ export class ProjectTestsPage extends UiBase {
       await expect(row).toContainText(expected.title);
 
       const chain = expected.chainLength === 1 ? '1 ATC' : `${expected.chainLength} ATCs`;
-      await expect(row).toContainText(chain);
+      await expect(row.getByRole('cell', { name: chain, exact: true })).toHaveText(chain);
 
       if (expected.tags.length === 0) {
         await expect(row).toContainText('\u2014');

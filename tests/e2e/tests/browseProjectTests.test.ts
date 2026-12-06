@@ -147,42 +147,46 @@ test.describe('BK-666: Project Tests list', { tag: ['@critical'] }, () => {
     ]);
   });
 
-  test('BK-666: should narrow the list through the shared tag control and state N of M Tests carry the tag', async ({ test: fixture }) => {
-    const { ui, api } = fixture;
-    fixture.clearAuthToken();
+  for (const matchingCount of [1, 2]) {
+    test(`BK-666: should narrow the list through the shared tag control and state N of M Tests carry the tag with ${matchingCount} matching Tests`, async ({ test: fixture }) => {
+      const { ui, api } = fixture;
+      fixture.clearAuthToken();
 
-    const [, workspace] = await api.projects.createWorkspaceSuccessfully();
-    const workspaceId = workspace.workspace.id;
-    await ui.projects.selectWorkspace(workspaceId);
+      const [, workspace] = await api.projects.createWorkspaceSuccessfully();
+      const workspaceId = workspace.workspace.id;
+      await ui.projects.selectWorkspace(workspaceId);
 
-    const [, project] = await api.projects.createProjectSuccessfully(workspaceId, ui.data.createProject());
-    const [, createdModule] = await api.projects.createModuleSuccessfully({
-      projectId: project.project.id,
-      payload: ui.data.createModule(),
-    });
+      const [, project] = await api.projects.createProjectSuccessfully(workspaceId, ui.data.createProject());
+      const [, createdModule] = await api.projects.createModuleSuccessfully({
+        projectId: project.project.id,
+        payload: ui.data.createModule(),
+      });
 
-    const taggedTitle = ui.data.createTestId('BK-666-tagged');
-    await api.tests.seedTestWithChainSuccessfully({
-      workspaceId,
-      moduleId: createdModule.module.id,
-      title: taggedTitle,
-      chainAtcTitles: [ui.data.createTestId('BK-666-tagged-atc')],
-      tags: ['smoke'],
-    });
-    await api.tests.seedTestWithChainSuccessfully({
-      workspaceId,
-      moduleId: createdModule.module.id,
-      title: ui.data.createTestId('BK-666-untagged'),
-      chainAtcTitles: [ui.data.createTestId('BK-666-untagged-atc')],
-    });
+      const matchingTitles = Array.from({ length: matchingCount }, () => ui.data.createTestId('BK-666-tagged'));
+      for (const title of matchingTitles) {
+        await api.tests.seedTestWithChainSuccessfully({
+          workspaceId,
+          moduleId: createdModule.module.id,
+          title,
+          chainAtcTitles: [ui.data.createTestId('BK-666-tagged-atc')],
+          tags: ['smoke'],
+        });
+      }
+      await api.tests.seedTestWithChainSuccessfully({
+        workspaceId,
+        moduleId: createdModule.module.id,
+        title: ui.data.createTestId('BK-666-untagged'),
+        chainAtcTitles: [ui.data.createTestId('BK-666-untagged-atc')],
+      });
 
-    await ui.projectTests.open(project.project.slug);
-    await ui.projectTests.tagFilterNarrowsListAndStatesCount({
-      tag: 'smoke',
-      matchingTitles: [taggedTitle],
-      total: 2,
+      await ui.projectTests.open(project.project.slug);
+      await ui.projectTests.tagFilterNarrowsListAndStatesCount({
+        tag: 'smoke',
+        matchingTitles,
+        total: matchingCount + 1,
+      });
     });
-  });
+  }
 
   test('BK-666: should keep the list Project-scoped when the typed tag also matches Tests in other Projects', async ({ test: fixture }) => {
     const { ui, api } = fixture;
