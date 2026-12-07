@@ -33,7 +33,7 @@ import { classifyBug, classifyTicket } from './status-map.ts';
 export interface JiraLinkedIssue {
   id: string
   key: string
-  fields?: { summary?: string, issuetype?: { name?: string }, status?: { name?: string } }
+  fields?: { summary?: string, issuetype?: { id?: string, name?: string }, status?: { name?: string } }
 }
 
 export interface JiraLink {
@@ -49,7 +49,7 @@ export interface JiraIssue {
     summary?: string
     status?: { name?: string }
     priority?: { name?: string } | null
-    issuetype?: { name?: string }
+    issuetype?: { id?: string, name?: string }
     components?: Array<{ name?: string }>
     assignee?: { displayName?: string } | null
     updated?: string
@@ -108,6 +108,44 @@ function utcIso(at: string | null): string | null {
   if (at === null) { return null; }
   const ms = Date.parse(at.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
   return Number.isNaN(ms) ? at : new Date(ms).toISOString();
+}
+
+/**
+ * PROJECT PATCH (Bunkai): Jira returns issue type and status names in the API
+ * user's language ("Historia", "Tareas por hacer") while the workflow catalog
+ * holds the canonical ones ("Story", "To Do"). Every name comparison below
+ * would then miss, so each issue and each linked issue gets the catalog name of
+ * its issue type ID and status ID (ids are not localized). An id the catalog
+ * does not hold keeps its name. Mutates in place.
+ */
+export function canonicalIssueTypes<T extends JiraIssue>(issues: T[], catalog: WorkflowCatalog | null): T[] {
+  const typeById = new Map<string, string>();
+  const statusById = new Map<string, string>();
+  // The catalog carries ids; WorkflowCatalog (config.ts) only types the parts config.ts reads.
+  interface Named { id?: string, name?: string }
+  for (const workType of Object.values(catalog ?? {}) as Array<{ jira_issue_type?: Named, statuses?: Record<string, Named> }>) {
+    const { id, name } = workType.jira_issue_type ?? {};
+    if (id && name) { typeById.set(id, name); }
+    for (const status of Object.values(workType.statuses ?? {})) {
+      if (status.id && status.name) { statusById.set(status.id, status.name); }
+    }
+  }
+  const fix = (byId: Map<string, string>, node: { id?: string, name?: string } | undefined): void => {
+    const name = node?.id ? byId.get(node.id) : undefined;
+    if (node && name) { node.name = name; }
+  };
+  const fixFields = (fields: { issuetype?: { id?: string, name?: string }, status?: { id?: string, name?: string } } | undefined): void => {
+    fix(typeById, fields?.issuetype);
+    fix(statusById, fields?.status);
+  };
+  for (const issue of issues) {
+    fixFields(issue.fields);
+    for (const link of issue.fields?.issuelinks ?? []) {
+      fixFields(link.outwardIssue?.fields);
+      fixFields(link.inwardIssue?.fields);
+    }
+  }
+  return issues;
 }
 
 // Moved to config.ts (the bug query is derived there); re-exported so the import path holds.
@@ -210,6 +248,9 @@ export function createJiraSource(parts: JiraSourceParts): Source {
   const qaField = fieldId(config, 'qa_assignee');
   const fields = [...BASE_FIELDS, ...(sprintField ? [sprintField] : []), ...(qaField ? [qaField] : [])];
   const link = (key: string): string | null => (config.jiraHost ? `${config.jiraHost}/browse/${key}` : null);
+  // Project patch: every read goes through canonicalIssueTypes (localized type and status names).
+  const search = async (jql: string, f: readonly string[]): Promise<JiraIssue[]> => canonicalIssueTypes(await searchAll(transport, jql, f), catalog);
+  const byKey = async (k: readonly string[], f: readonly string[]): Promise<JiraIssue[]> => canonicalIssueTypes(await issuesByKey(transport, k, f), catalog);
 
   const common = (issue: JiraIssue): Omit<Ticket, 'bucket' | 'tests' | 'bugs'> => {
     const f = issue.fields;
@@ -234,7 +275,7 @@ export function createJiraSource(parts: JiraSourceParts): Source {
     async snapshot(options: SnapshotOptions = {}): Promise<SourceSnapshot> {
       const now = options.now ?? new Date();
       const keys = options.keys ? [...options.keys] : null;
-      const issues = keys ? await issuesByKey(transport, keys, fields) : await searchAll(transport, config.jql as string, fields);
+      const issues = keys ? await byKey(keys, fields) : await search(config.jql as string, fields);
 
       for (const issue of issues) {
         if (!config.ticketKeyPattern.test(issue.key)) {
@@ -250,7 +291,7 @@ export function createJiraSource(parts: JiraSourceParts): Source {
       const setsByTicket = new Map(issues.map(i => [i.key, linkedOfType(i, types.sets, testLink)]));
       const setKeys = [...new Set([...setsByTicket.values()].flat().map(s => s.key))];
       const setMembers = new Map<string, JiraLinkedIssue[]>();
-      for (const set of await issuesByKey(transport, setKeys, ['issuelinks'])) {
+      for (const set of await byKey(setKeys, ['issuelinks'])) {
         setMembers.set(set.key, linkedOfType(set, types.tests, testLink));
       }
       const plansByTicket = new Map(issues.map(i => [i.key, readPlans ? linkedOfType(i, types.plans, testLink) : []]));
@@ -286,7 +327,7 @@ export function createJiraSource(parts: JiraSourceParts): Source {
       const askedBugs = [...new Set((options.bugKeys ?? []).map(k => k.toUpperCase()))];
       const bugKeys = [...new Set([...linkedBugs.keys(), ...askedBugs])];
       const bugs: Record<string, Bug> = {};
-      for (const issue of await issuesByKey(transport, bugKeys, fields)) {
+      for (const issue of await byKey(bugKeys, fields)) {
         const row = common(issue);
         bugs[issue.key] = {
           ...row,
@@ -307,7 +348,7 @@ export function createJiraSource(parts: JiraSourceParts): Source {
       const missingBugs = bugKeys.filter(k => !(k in bugs));
       if (options.bugKeys) { snapshot.missing = { bugs: missingBugs }; }
       if (options.discover) {
-        const rows = keys ? await searchAll(transport, config.jql as string, fields) : issues;
+        const rows = keys ? await search(config.jql as string, fields) : issues;
         const tracked = new Set(issues.map(i => i.key));
         const untracked: UntrackedRow[] = rows
           .filter(r => !tracked.has(r.key))
@@ -329,7 +370,7 @@ export function createJiraSource(parts: JiraSourceParts): Source {
         if (config.bugJql) {
           const sprintBugs: Bug[] = [];
           const unclassifiedBugs: UnclassifiedBugRow[] = [];
-          for (const r of await searchAll(transport, config.bugJql, fields)) {
+          for (const r of await search(config.bugJql, fields)) {
             const type = r.fields.issuetype?.name ?? '';
             const status = r.fields.status?.name ?? '';
             if (!bugTypeNames.has(type)) {
