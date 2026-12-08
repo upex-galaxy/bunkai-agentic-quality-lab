@@ -208,3 +208,6 @@ storage-state-*.json
 !.pi/prompts/
 !.pi/themes/
 !.context/sprint/
+
+# ----- 2026-12-08 (sync) -----
+.agents/skills/dbhub/

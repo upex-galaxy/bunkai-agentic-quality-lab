@@ -64,6 +64,7 @@
  */
 
 import type { Harness } from './lib/harness-selection.ts';
+import type { IssueTracker } from './lib/issue-tracker.ts';
 import type { RtkDeps } from './lib/rtk-setup.ts';
 import type { NextStep, Tile } from './lib/ui/events.ts';
 import type { InstallerUi } from './lib/ui/installer-run.ts';
@@ -101,6 +102,7 @@ import {
   withHarnesses,
 } from './lib/harness-selection.ts';
 import { createInstallerTerminal, PromptCancelled } from './lib/install-terminal.ts';
+import { GH_PROJECT_SCOPE_FIX, issueTrackerOf, parseGhAuthStatus } from './lib/issue-tracker.ts';
 import { playwrightBrowsersInstalled } from './lib/playwright-cache.ts';
 import { offerRtk, rtkState } from './lib/rtk-setup.ts';
 import {
@@ -111,9 +113,11 @@ import {
   readSecretsConfig,
   SECRET_PROVIDERS,
 } from './lib/secret-providers.ts';
+import { missingClisFor, skipJiraPhase } from './lib/tracker-gating.ts';
 import * as tui from './lib/tui.ts';
 import { startInstallerUi } from './lib/ui/installer-run.ts';
 import { pickLang } from './lib/ui/strings.ts';
+import { devLinkedDestinations } from './lib/user-skills-update.ts';
 import { runVariablesFlow } from './lib/variables-flow.ts';
 import { criticalVars, nonCriticalVars, valueSourceOf, VAR_MANIFEST, varsFor } from './lib/variables-manifest.ts';
 import { runSetupPreflight } from './preflight.ts';
@@ -224,10 +228,10 @@ interface InstallState {
   github?: GithubRemoteInfo
   postInstall: {
     agentsSetup: 'pending' | 'completed' | 'skipped-non-interactive' | 'failed'
-    acliAuth: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-no-binary' | 'skipped-no-auth' | 'failed'
-    jiraSyncFields: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
-    jiraSyncWorkflows: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
-    jiraCheck: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-prereq' | 'failed'
+    acliAuth: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-binary' | 'skipped-no-auth' | 'failed'
+    jiraSyncFields: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
+    jiraSyncWorkflows: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-no-auth' | 'skipped-no-admin' | 'failed'
+    jiraCheck: 'pending' | 'completed' | 'skipped-non-interactive' | 'skipped-tracker' | 'skipped-prereq' | 'failed'
   }
 }
 
@@ -325,6 +329,7 @@ const EXTERNAL_CLIS: ReadonlyArray<{ name: string, install?: string, docs: strin
   },
   {
     name: 'jq',
+    install: 'brew install jq   # or: apt install jq · winget install jqlang.jq',
     docs: 'https://jqlang.org/',
     purpose: 'JSON processor — required by /acli skill for parsing acli --json output',
   },
@@ -411,6 +416,13 @@ export function remoteHeadRef(
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
 }
 
+/**
+ * Project level passes exactly `--agent universal`: the body lands once in
+ * `.agents/skills/`. With no `--agent` the CLI installs for every agent it
+ * detects, or for every agent it knows when it detects none (a CI runner),
+ * `agent/skills/` included; naming `claude-code` makes a real `.claude/skills/`
+ * that collides with the alias `repairRepositoryCompatibility()` maintains.
+ */
 export function buildCommunitySkillArgs(
   item: CommunitySkill,
   level: 'project' | 'global',
@@ -422,11 +434,27 @@ export function buildCommunitySkillArgs(
     args.push('--global');
     for (const agent of agents) { args.push('--agent', agent); }
   }
+  else {
+    args.push('--agent', 'universal');
+  }
   args.push('--yes');
   return args;
 }
 
 export const PROJECT_SKILL_DESTINATION = '.agents/skills';
+
+export async function addCommunitySkill(
+  item: CommunitySkill,
+  level: 'project' | 'global',
+  agents: AgentId[],
+  run: (args: string[]) => Promise<StreamResult>,
+  base: string,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ devLinks: string[], result: StreamResult | null }> {
+  const devLinks = devLinkedDestinations(item.skill, level, base, env, item.package);
+  if (devLinks.length > 0) { return { devLinks, result: null }; }
+  return { devLinks, result: await run(buildCommunitySkillArgs(item, level, agents)) };
+}
 
 /**
  * Community skills installed at PROJECT level (`bunx skills add`).
@@ -462,6 +490,11 @@ export const PROJECT_LEVEL_SKILLS: ReadonlyArray<CommunitySkill> = [
   // §7). Project-level because one workflow depends on it and must not hinge on
   // a user's global plugin list; a user-level install satisfies it too.
   { package: 'https://github.com/cathrynlavery/diagram-design', skill: 'diagram-design' },
+  // dbhub (Bytebase): the explore-then-query workflow for `[DB_TOOL]`
+  // (`search_objects` before `execute_sql`). Pairs with the committed DBHub MCP
+  // the way playwright-cli pairs with the browser CLI: the MCP is the tool,
+  // the skill is how the agent uses it.
+  { package: 'https://github.com/bytebase/dbhub', skill: 'dbhub' },
 ];
 
 /**
@@ -624,7 +657,18 @@ const FORCE_ENGRAM = process.env.INSTALL_FORCE_ENGRAM === '1' || process.env.INS
 const SYNC_SKILLS = ARGV.includes('--sync-skills');
 const FORCE_COMMUNITY = process.env.INSTALL_FORCE_COMMUNITY === '1' || SYNC_SKILLS;
 const FORCE_GITHUB = process.env.INSTALL_FORCE_GITHUB === '1';
-const SKIP_JIRA = process.env.INSTALL_SKIP_JIRA === '1';
+const SKIP_JIRA_ENV = process.env.INSTALL_SKIP_JIRA === '1';
+let TRACKER: IssueTracker = 'jira';
+let SKIP_JIRA = SKIP_JIRA_ENV;
+let GH_PROJECT_SCOPE_MISSING = false;
+let GH_PROJECT_SCOPE_OK = false;
+
+function applyTracker(): IssueTracker {
+  try { TRACKER = issueTrackerOf(readFileSync(PROJECT_YAML_FILE, 'utf8')).tracker; }
+  catch { TRACKER = 'jira'; }
+  SKIP_JIRA = skipJiraPhase(TRACKER, SKIP_JIRA_ENV);
+  return TRACKER;
+}
 const SKIP_API = process.env.INSTALL_SKIP_API === '1';
 const SKIP_COMMUNITY = process.env.INSTALL_SKIP_COMMUNITY === '1';
 
@@ -1282,6 +1326,15 @@ export function partitionDeclinedSkills(
 }
 
 /**
+ * User-level skills with no entry at all in `state.skills` (never installed,
+ * declined, failed or skipped): the ones added to the list after the stamped
+ * first run. They are offered again even when the step is already stamped.
+ */
+export function pendingUserSkills(list: ReadonlyArray<CommunitySkill>, skills: Record<string, string>): CommunitySkill[] {
+  return list.filter(item => skills[`community:global:${describeSkill(item)}`] === undefined);
+}
+
+/**
  * The per-skill ask for the user level: every offered skill pre-checked; an
  * unchecked one is recorded as declined and never offered again. Asked in Team,
  * so the downloads can start without waiting for anyone. Null = nothing to ask.
@@ -1289,8 +1342,11 @@ export function partitionDeclinedSkills(
 async function askUserLevelSkills(state: InstallState, forceKeys: Set<string>, agents: AgentId[]): Promise<CommunitySkill[] | null> {
   const key = '9-skills-community-global';
   if (SKIP_COMMUNITY || USER_LEVEL_SKILLS.length === 0) { return null; }
-  if (!shouldRunStep(state, key, forceKeys) && !FORCE_COMMUNITY) { return null; }
-  const { offered, declined } = partitionDeclinedSkills(USER_LEVEL_SKILLS, state.skills);
+  const stamped = !shouldRunStep(state, key, forceKeys) && !FORCE_COMMUNITY;
+  const pending = pendingUserSkills(USER_LEVEL_SKILLS, state.skills);
+  if (stamped && pending.length === 0) { return null; }
+  const { offered: allOffered, declined } = partitionDeclinedSkills(USER_LEVEL_SKILLS, state.skills);
+  const offered = stamped ? allOffered.filter(item => pending.includes(item)) : allOffered;
   if (offered.length === 0) { return []; }
   const declinedNote = declined.length > 0
     ? tr(
@@ -1322,6 +1378,28 @@ async function askUserLevelSkills(state: InstallState, forceKeys: Set<string>, a
   return offered.filter(item => set.has(describeSkill(item)));
 }
 
+export function skipDevLinkedSkill(
+  state: { skills: Record<string, InstallStatus> },
+  stateKey: string,
+  slug: string,
+  devLinks: string[],
+  out: { warn: (message: string) => void },
+): void {
+  state.skills[stateKey] = 'skipped';
+  out.warn(tr(
+    `${slug}: omitida, es un enlace de desarrollo y \`skills add\` lo reemplazaría: ${devLinks.join(', ')}`,
+    `${slug}: skipped, it is a development link and \`skills add\` would replace it: ${devLinks.join(', ')}`,
+  ));
+}
+
+export function communityStepSummary(installed: number, linked: number, total: number, where: string): { status: 'ok' | 'warn', note: string } {
+  const kept = linked > 0 ? tr(` · ${linked} omitida(s) por enlace de desarrollo`, ` · ${linked} skipped, development link`) : '';
+  return {
+    status: installed + linked === total ? 'ok' : 'warn',
+    note: `${tr(`${installed} de ${total} en ${where}`, `${installed} of ${total} in ${where}`)}${kept}`,
+  };
+}
+
 async function runCommunityStep(
   agents: AgentId[],
   state: InstallState,
@@ -1351,7 +1429,8 @@ async function runCommunityStep(
     return;
   }
   if (list.length === 0) { step.end('skipped', tr('ninguna configurada', 'none configured')); return; }
-  if (!shouldRunStep(state, key, forceKeys) && !FORCE_COMMUNITY) {
+  const newUserSkills = level === 'global' && (picked?.length ?? 0) > 0;
+  if (!shouldRunStep(state, key, forceKeys) && !FORCE_COMMUNITY && !newUserSkills) {
     step.end('skipped', tr('ya instaladas en una corrida anterior', 'already installed in an earlier run'));
     return;
   }
@@ -1363,6 +1442,7 @@ async function runCommunityStep(
   }
   const out = stepOut(step);
   let ok = 0;
+  let linked = 0;
   for (const item of toInstall) {
     const slug = describeSkill(item);
     const stateKey = `community:${level}:${slug}`;
@@ -1370,10 +1450,15 @@ async function runCommunityStep(
     // Claude discovers that same tree through the generated `.claude/skills`
     // alias. Global skills remain harness-specific, so only that level receives
     // one `--agent` argument per selected agent.
-    const args = buildCommunitySkillArgs(item, level, agents);
-    out.dim(`bunx skills add ${slug}${level === 'global' ? ' -g' : ''}`);
-    const r = await runStreamed('bunx', args, { timeoutMs: 180_000 });
-    if (r.code === 0) {
+    const { devLinks, result: r } = await addCommunitySkill(item, level, agents, async (args) => {
+      out.dim(`bunx skills add ${slug}${level === 'global' ? ' -g' : ''}`);
+      return runStreamed('bunx', args, { timeoutMs: 180_000 });
+    }, level === 'project' ? REPO_ROOT : homedir());
+    if (r === null) {
+      linked += 1;
+      skipDevLinkedSkill(state, stateKey, slug, devLinks, out);
+    }
+    else if (r.code === 0) {
       ok += 1;
       state.skills[stateKey] = 'installed';
       // Only PROJECT level: these are gitignored, re-fetched on every install
@@ -1394,7 +1479,8 @@ async function runCommunityStep(
   }
   markStepDone(state, key);
   const where = level === 'project' ? '<code>.agents/skills/</code>' : tr('tu usuario', 'your user');
-  step.end(ok === toInstall.length ? 'ok' : 'warn', tr(`${ok} de ${toInstall.length} en ${where}`, `${ok} of ${toInstall.length} in ${where}`));
+  const summary = communityStepSummary(ok, linked, toInstall.length, where);
+  step.end(summary.status, summary.note);
 }
 
 // ============================================================================
@@ -1890,8 +1976,9 @@ async function configureDayZeroCredentials(state: InstallState): Promise<void> {
   try { resolveAtlassianInstance(); }
   catch { atlassianSet = false; }
 
-  const plain = criticalVars().filter(spec => !spec.secret && (valueSourceOf(spec) === 'atlassian-instance' ? !atlassianSet : !has(spec.name)));
-  const secrets = criticalVars().filter(spec => spec.secret && !has(spec.name));
+  const tracked = (spec: { name: string }): boolean => TRACKER === 'jira' || !spec.name.startsWith('ATLASSIAN_');
+  const plain = criticalVars().filter(tracked).filter(spec => !spec.secret && (valueSourceOf(spec) === 'atlassian-instance' ? !atlassianSet : !has(spec.name)));
+  const secrets = criticalVars().filter(tracked).filter(spec => spec.secret && !has(spec.name));
 
   if (plain.length > 0) {
     const fieldOf = (name: string): { label: string, short: string, placeholder?: string, prefix?: string, pattern?: string, patternMsg?: string } => {
@@ -2214,6 +2301,81 @@ async function setupGithubRemote(state: InstallState, forceKeys: Set<string>): P
   }
 }
 
+// LINT.IfChange(git-policy-setup)
+type GitPolicyAnswers = { strategy: string, push: string, merge: string } | { preset: string, strategy: string };
+
+interface GitPolicyQuestion {
+  id: string
+  title: string
+  default: string
+  choices: { value: string, label: string, day: string, rec?: boolean }[]
+  note?: string
+}
+
+export function parseGitPolicyQuestions(stdout: string): GitPolicyQuestion[] | null {
+  try {
+    const qs = JSON.parse(stdout) as unknown;
+    if (!Array.isArray(qs)) { return null; }
+    const presetFirst = qs.length === 4 && (qs[0] as Partial<GitPolicyQuestion> | null)?.id === 'preset';
+    if (!presetFirst && (qs.length !== 3 || qs.some((q: Partial<GitPolicyQuestion> | null) => q?.id === 'preset'))) { return null; }
+    const ok = qs.every((q: Partial<GitPolicyQuestion>) => typeof q?.id === 'string' && typeof q.title === 'string' && typeof q.default === 'string' && Array.isArray(q.choices) && q.choices.length > 0);
+    return ok ? qs as GitPolicyQuestion[] : null;
+  }
+  catch { return null; }
+}
+
+export function gitPolicySetupArgs(answers: GitPolicyAnswers | null): string[] {
+  const base = ['scripts/git-policy.ts', 'setup', '--plan-only'];
+  if (answers === null) { return base; }
+  if ('preset' in answers) { return [...base, '--preset', answers.preset, '--strategy', answers.strategy, '--write-policy']; }
+  return [...base, '--strategy', answers.strategy, '--push', answers.push, '--merge', answers.merge, '--write-policy'];
+}
+
+async function gitPolicyStep(state: InstallState, forceKeys: Set<string>): Promise<void> {
+  const key = '14-git-policy';
+  const title = tr('Estrategia de git y configuración de GitHub', 'Git strategy and GitHub configuration');
+  if (!shouldRunStep(state, key, forceKeys)) {
+    UI!.step({ phase: 'github', why: 'gh', title }).end('skipped', tr('ya hecho. Para cambiarlo: <code>bun run git:policy setup</code>', 'already done. To change it: <code>bun run git:policy setup</code>'));
+    return;
+  }
+  let answers: GitPolicyAnswers | null = null;
+  if (!NON_INTERACTIVE) {
+    const listed = spawnSync('bun', ['scripts/git-policy.ts', 'setup', '--questions-json'], { cwd: REPO_ROOT, encoding: 'utf8', timeout: 30_000 });
+    const questions = listed.status === 0 ? parseGitPolicyQuestions(listed.stdout) : null;
+    if (!questions) {
+      UI!.step({ phase: 'github', why: 'gh', title }).end('skipped', tr('no se pudieron leer las preguntas. Después: <code>bun run git:policy setup</code>', 'could not read the questions. Later: <code>bun run git:policy setup</code>'));
+      return;
+    }
+    const picked: Record<string, string> = {};
+    for (const q of questions) {
+      if ((q.id === 'push' || q.id === 'merge') && picked.preset !== undefined && picked.preset !== 'custom') { continue; }
+      picked[q.id] = await ask<string>({
+        id: `git-${q.id}`,
+        kind: 'select',
+        kicker: 'Git',
+        title: q.title,
+        spec: { options: q.choices.map(c => ({ value: c.value, label: c.label, desc: c.day, ...(c.rec ? { rec: true } : {}) })), ...(q.note ? { note: q.note } : {}) },
+        default: q.default,
+      });
+    }
+    answers = picked.preset !== undefined && picked.preset !== 'custom'
+      ? { preset: picked.preset, strategy: picked.strategy! }
+      : { strategy: picked.strategy!, push: picked.push!, merge: picked.merge! };
+  }
+  const step = UI!.step({ phase: 'github', why: 'gh', title, detail: tr('plan y comprobación de permisos: el instalador nunca escribe en GitHub', 'plan and permission check: the installer never writes to GitHub') });
+  const res = await runStreamed('bun', gitPolicySetupArgs(answers), { step, timeoutMs: 120_000 });
+  if (res.code !== 0) {
+    step.end('failed', tr('No se pudo preparar el plan. Corre <code>bun run git:policy setup</code> para ver el motivo.', 'The plan could not be prepared. Run <code>bun run git:policy setup</code> to see why.'));
+    return;
+  }
+  if (answers) { markStepDone(state, key); }
+  step.end(answers ? 'ok' : 'skipped', tr(
+    'Para aplicarlo en GitHub, o para el mensaje listo para quien administre el repositorio: <code>bun run git:policy setup</code> en una terminal.',
+    'To apply it on GitHub, or to get the ready message for whoever administers the repository: <code>bun run git:policy setup</code> in a terminal.',
+  ));
+}
+// LINT.ThenChange(INSTALLER.md, docs/core/empezar-aqui.html)
+
 // ============================================================================
 // Verify: external CLIs (information only: a missing one never stops the run)
 // ============================================================================
@@ -2514,6 +2676,17 @@ function reseedCopiedTemplate(): 'reseeded' | 'kept' | 'failed' {
   if (seeded === null) { return 'failed'; }
   writeFileSync(PROJECT_YAML_FILE, seeded, 'utf8');
   return 'reseeded';
+}
+
+export function eddSignersArgs(replace: boolean): string[] {
+  return ['scripts/edd.ts', 'signers', ...(replace ? ['--replace'] : [])];
+}
+
+function seedSigners(replace: boolean): { ok: boolean, message: string } {
+  if (!existsSync(join(REPO_ROOT, 'scripts', 'edd.ts'))) { return { ok: false, message: 'scripts/edd.ts is not in this project yet' }; }
+  const r = spawnSync('bun', eddSignersArgs(replace), { cwd: REPO_ROOT, encoding: 'utf8' });
+  const first = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n')[0] ?? '';
+  return { ok: r.status === 0, message: r.status === 0 ? first : `${first} Run bun run edd signers for the steps.` };
 }
 
 interface ProjectValues {
@@ -3137,14 +3310,39 @@ async function jiraCheckStep(state: InstallState): Promise<void> {
   step.end(r.code === 0 ? 'ok' : 'warn', r.code === 0 ? undefined : tr('Revisa la salida; después: <code>bun run jira:check</code>', 'Check the output; later: <code>bun run jira:check</code>'));
 }
 
+function githubTrackerStep(): void {
+  const step = UI!.step({ phase: 'jira', title: tr('Acceso a GitHub Projects', 'GitHub Projects access') });
+  if (which('gh') === null) {
+    step.end('warn', tr('falta la CLI de GitHub: <code>cli.github.com</code>, después <code>gh auth login</code>', 'GitHub CLI is missing: <code>cli.github.com</code>, then <code>gh auth login</code>'));
+    return;
+  }
+  const r = spawnSync('gh', ['auth', 'status'], { encoding: 'utf8', timeout: 8000, stdio: ['ignore', 'pipe', 'pipe'] });
+  const scope = parseGhAuthStatus(`${r.stdout ?? ''}\n${r.stderr ?? ''}`);
+  if (r.status !== 0 && scope.account === null) {
+    step.end('warn', tr('gh no tiene sesión: <code>gh auth login</code>', 'gh has no session: <code>gh auth login</code>'));
+    return;
+  }
+  if (scope.hasProjectScope === false) {
+    GH_PROJECT_SCOPE_MISSING = true;
+    step.end('warn', tr(`la cuenta ${scope.account ?? 'activa'} no tiene el permiso <code>project</code>: <code>${GH_PROJECT_SCOPE_FIX}</code>`, `account ${scope.account ?? '(active)'} lacks the <code>project</code> scope: <code>${GH_PROJECT_SCOPE_FIX}</code>`));
+    return;
+  }
+  GH_PROJECT_SCOPE_OK = scope.hasProjectScope === true;
+  step.end(scope.hasProjectScope ? 'ok' : 'warn', scope.hasProjectScope
+    ? tr(`${scope.account}: permiso <code>project</code> presente`, `${scope.account}: <code>project</code> scope present`)
+    : tr('no pudimos leer los permisos del token; revisa <code>gh auth status</code>', 'the token\'s scopes could not be read; check <code>gh auth status</code>'));
+}
+
 async function jiraPhase(state: InstallState): Promise<void> {
   if (SKIP_JIRA) {
-    state.postInstall.acliAuth = 'skipped-non-interactive';
-    state.postInstall.jiraSyncFields = 'skipped-non-interactive';
-    state.postInstall.jiraSyncWorkflows = 'skipped-non-interactive';
-    state.postInstall.jiraCheck = 'skipped-non-interactive';
+    const skipped = SKIP_JIRA_ENV ? 'skipped-non-interactive' : 'skipped-tracker';
+    state.postInstall.acliAuth = skipped;
+    state.postInstall.jiraSyncFields = skipped;
+    state.postInstall.jiraSyncWorkflows = skipped;
+    state.postInstall.jiraCheck = skipped;
     saveState(state);
-    UI!.step({ phase: 'jira', title: 'Jira' }).end('skipped', 'INSTALL_SKIP_JIRA=1');
+    UI!.step({ phase: 'jira', title: 'Jira' }).end('skipped', SKIP_JIRA_ENV ? 'INSTALL_SKIP_JIRA=1' : tr(`issue_tracker: ${TRACKER}: este proyecto no usa Jira`, `issue_tracker: ${TRACKER}: this project does not use Jira`));
+    if (!SKIP_JIRA_ENV && TRACKER === 'github') { githubTrackerStep(); }
     return;
   }
   if (NON_INTERACTIVE) {
@@ -3184,7 +3382,7 @@ function missingCriticalVarNames(): string[] {
     try { envValues = parseEnvFile(readFileSync(ENV_PATH, 'utf8')); }
     catch { /* unreadable .env → treat all as empty */ }
   }
-  return criticalVars().filter((spec) => {
+  return criticalVars().filter(spec => TRACKER === 'jira' || !spec.name.startsWith('ATLASSIAN_')).filter((spec) => {
     if (valueSourceOf(spec) === 'atlassian-instance') {
       try { resolveAtlassianInstance(); return false; }
       catch { return true; }
@@ -3239,6 +3437,9 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   if (state.postInstall.agentsSetup !== 'completed') {
     next.push({ title: tr('Completa los datos del proyecto', 'Fill in the project data'), text: tr('Escribe <code>.agents/project.yaml</code>; los agentes lo leen en cada comando.', 'Writes <code>.agents/project.yaml</code>; the agents read it on every command.'), cmd: 'bun run agents:setup' });
   }
+  if (GH_PROJECT_SCOPE_MISSING) {
+    next.push({ title: tr('Dale a gh el permiso del tablero', 'Give gh the board scope'), text: tr('El tracker es GitHub: <code>gh project</code> necesita el permiso <code>project</code> en la cuenta activa. Lo corre el dueño de la cuenta, una vez.', 'The tracker is GitHub: <code>gh project</code> needs the <code>project</code> scope on the active account. The account owner runs it once.'), cmd: GH_PROJECT_SCOPE_FIX });
+  }
   if (!SKIP_JIRA && state.postInstall.acliAuth !== 'completed') {
     next.push({ title: tr('Inicia sesión en acli', 'Sign in to acli'), text: tr('La skill /acli la necesita. La sesión queda en <code>~/.config/acli/</code>.', 'The /acli skill needs it. The session lives in <code>~/.config/acli/</code>.'), cmd: MANUAL_ACLI_LOGIN });
   }
@@ -3264,7 +3465,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   else if (!state.github) {
     next.push({ title: tr('Cuando quieras, crea el repositorio', 'When you like, create the repository'), cmd: 'gh repo create --source=. --remote=origin --push' });
   }
-  const missingClis = Object.entries(state.externalClis).filter(([, s]) => s === 'missing').map(([n]) => n);
+  const missingClis = missingClisFor(TRACKER, state.externalClis);
   if (missingClis.length > 0) {
     next.push({ title: tr('Herramientas que faltan', 'Missing tools'), text: missingClis.map(n => `<code>${n}</code>: ${EXTERNAL_CLIS.find(c => c.name === n)?.docs ?? ''}`).join('<br>') });
   }
@@ -3274,6 +3475,7 @@ function buildReport(state: InstallState, ui: InstallerUi): { title: string, ton
   }
   next.push({ title: tr('Servidores MCP y CLIs que se conectan fuera de .env', 'MCP servers and CLIs that connect outside .env'), text: tr(`Una vez por máquina: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')} (en tu agente) y ${CLI_LOGINS.map(c => c.cli).join(', ')} (su propia sesión). <code>bun run setup:doctor</code> dice cuáles ya declaraste.`, `Once per machine: ${HARNESS_LEVEL_MCPS.map(m => m.id).join(', ')} (in your agent) and ${CLI_LOGINS.map(c => c.cli).join(', ')} (their own session). <code>bun run setup:doctor</code> says which you already declared.`) });
   next.push({ title: tr('Tu flujo de git', 'Your git flow'), text: tr('El proyecto heredó la estrategia de git del boilerplate. Dile a tu agente "set up our git strategy" para definir la tuya.', 'The project inherited the boilerplate\'s git strategy. Tell your agent "set up our git strategy" to define your own.') });
+  next.push({ title: tr('Revisa la salud de EDD', 'Check EDD readiness'), text: tr('Verifica contrato, descubrimiento de tests, firmantes, ramas y políticas del host sin bloquear.', 'Checks the contract, test discovery, signers, branches and host policies without blocking.'), cmd: 'bun run edd doctor' });
 
   const pending = askHuman.length > 0 || state.postInstall.agentsSetup !== 'completed' || (!SKIP_JIRA && state.postInstall.acliAuth !== 'completed');
   const tone: 'good' | 'warn' | 'bad' = failed > 0 ? 'bad' : (pending || warned > 0) ? 'warn' : 'good';
@@ -3508,6 +3710,7 @@ async function main(): Promise<void> {
   // ── pre ────────────────────────────────────────────────────────────────
   if (FORCE_ALL) { ui.notice('warn', tr('--force: todos los pasos se vuelven a correr.', '--force: every step runs again.'), 'pre'); }
   if (FORCE_STEP_KEY) { ui.notice('warn', `--force-step "${FORCE_STEP_KEY}"`, 'pre'); }
+  applyTracker();
   const pre = await runSetupPreflight({ cwd: REPO_ROOT, lang: LANG });
   if (await ui.preflight(pre, async () => runSetupPreflight({ cwd: REPO_ROOT, lang: LANG })) === 'abort') {
     ui.phaseEnd('pre', 'failed');
@@ -3527,6 +3730,9 @@ async function main(): Promise<void> {
       ? tr(`desde ${SCHEMA_FILE}: cada campo vacío, la estrategia de git heredada`, `from ${SCHEMA_FILE}: every field empty, the git strategy inherited`)
       : tr(`${SCHEMA_FILE} falta o está dañado; restáuralo desde upstream`, `${SCHEMA_FILE} is missing or damaged; restore it from upstream`));
   }
+  const signers = seedSigners(reseed === 'reseeded');
+  ui.step({ phase: 'pre', title: tr('Tu clave de firma en <code>.agents/edd/allowed_signers</code>', 'Your signing key in <code>.agents/edd/allowed_signers</code>') }).end(signers.ok ? 'ok' : 'skipped', signers.message);
+  applyTracker();
   ui.phaseEnd('pre', pre.verdict === 'warn' ? 'warn' : 'done', pre.verdict === 'warn' ? tr(`${pre.checks.filter(c => c.state === 'warn').length} aviso(s)`, `${pre.checks.filter(c => c.state === 'warn').length} warning(s)`) : undefined);
 
   // ── team ───────────────────────────────────────────────────────────────
@@ -3597,10 +3803,13 @@ async function main(): Promise<void> {
   // ── project ────────────────────────────────────────────────────────────
   ui.phase('project', tr('Los datos que las skills usan para no preguntarte cada vez: cómo se llama el proyecto, dónde corre y contra qué entorno se prueba. Quedan en <code>.agents/project.yaml</code> y los cambias cuando quieras.', 'The data the skills use so they do not ask you every time: what the project is called, where it runs and which environment it is tested against. It lives in <code>.agents/project.yaml</code> and you can change it whenever you like.'));
   await projectPhase(state);
+  applyTracker();
   ui.phaseEnd('project');
 
   // ── creds ──────────────────────────────────────────────────────────────
-  ui.phase('creds', tr('Las skills necesitan entrar a Jira en tu nombre. Te pedimos solo lo que se usa hoy; el resto lo cargas cuando lo necesites.', 'The skills need to sign in to Jira on your behalf. We ask only for what is used today; the rest you add when you need it.'));
+  ui.phase('creds', TRACKER === 'jira'
+    ? tr('Las skills necesitan entrar a Jira en tu nombre. Te pedimos solo lo que se usa hoy; el resto lo cargas cuando lo necesites.', 'The skills need to sign in to Jira on your behalf. We ask only for what is used today; the rest you add when you need it.')
+    : tr('Te pedimos solo las claves que se usan hoy; el resto lo cargas cuando lo necesites. Este proyecto no usa Jira: nada de Atlassian.', 'We ask only for the keys used today; the rest you add when you need it. This project does not use Jira: nothing from Atlassian.'));
   {
     const step = ui.step({ phase: 'creds', title: tr('Variables retiradas en <code>.env</code>', 'Retired keys in <code>.env</code>') });
     await cleanRetiredEnvKeys(stepOut(step));
@@ -3613,9 +3822,13 @@ async function main(): Promise<void> {
   ui.phaseEnd('creds');
 
   // ── jira ───────────────────────────────────────────────────────────────
-  ui.phase('jira', tr('Iniciamos sesión con la herramienta de Atlassian y traemos los campos y flujos de tu proyecto, para que las skills hablen el mismo idioma que tu Jira. [[jira|Para qué?]]', 'We sign in with the Atlassian tool and bring your project\'s fields and workflows, so the skills speak the same language as your Jira. [[jira|What for?]]'));
+  ui.phase('jira', TRACKER === 'github'
+    ? tr('Este proyecto usa GitHub como tracker: comprobamos que gh pueda mover el tablero de GitHub Projects.', 'This project uses GitHub as its tracker: we check that gh can move the GitHub Projects board.')
+    : TRACKER === 'none'
+      ? tr('Este proyecto no usa tracker: no hay nada de Jira que conectar.', 'This project uses no tracker: there is no Jira to connect.')
+      : tr('Iniciamos sesión con la herramienta de Atlassian y traemos los campos y flujos de tu proyecto, para que las skills hablen el mismo idioma que tu Jira. [[jira|Para qué?]]', 'We sign in with the Atlassian tool and bring your project\'s fields and workflows, so the skills speak the same language as your Jira. [[jira|What for?]]'));
   await jiraPhase(state);
-  ui.phaseEnd('jira', SKIP_JIRA || NON_INTERACTIVE ? 'skipped' : state.postInstall.jiraSyncFields === 'completed' ? 'done' : 'warn');
+  ui.phaseEnd('jira', !SKIP_JIRA_ENV && TRACKER === 'github' ? (GH_PROJECT_SCOPE_OK ? 'done' : 'warn') : SKIP_JIRA || NON_INTERACTIVE ? 'skipped' : state.postInstall.jiraSyncFields === 'completed' ? 'done' : 'warn');
 
   // ── github (needs the whole tree: the pre-push hooks lint what the lane wrote) ──
   ui.phase('github', tr('Opcional. Crea el repositorio remoto y sube este primer commit, para que el equipo y CI lo vean.', 'Optional. Creates the remote repository and pushes this first commit, so the team and CI see it.'));
@@ -3625,6 +3838,7 @@ async function main(): Promise<void> {
     waiting?.end('ok');
   }
   await setupGithubRemote(state, forceKeys);
+  await gitPolicyStep(state, forceKeys);
   ui.phaseEnd('github');
 
   // ── verify ─────────────────────────────────────────────────────────────

@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "context7": {
-      "command": "bunx",
-      "args": ["-y", "@upstash/context7-mcp@4.0.3"]
+      "command": "bun",
+      "args": ["x", "-y", "@upstash/context7-mcp@4.0.3"]
     },
     "tavily": {
       "type": "http",
@@ -26,8 +26,9 @@
       ]
     },
     "dbhub": {
-      "command": "bunx",
+      "command": "bun",
       "args": [
+        "x",
         "-p",
         "varlock@1.20.0",
         "varlock",
@@ -38,16 +39,18 @@
         "--filter",
         "DBHUB_TYPE,DBHUB_HOST,DBHUB_PORT,DBHUB_DATABASE,DBHUB_USER,DBHUB_PASSWORD",
         "--",
-        "bunx",
+        "bun",
+        "x",
         "-y",
-        "@bytebase/dbhub@1.2.1",
+        "@bytebase/dbhub@2.1.0",
         "--config",
         "dbhub.toml"
       ]
     },
     "openapi": {
-      "command": "bunx",
+      "command": "bun",
       "args": [
+        "x",
         "-p",
         "varlock@1.20.0",
         "varlock",
@@ -58,7 +61,8 @@
         "--filter",
         "API_BASE_URL,OPENAPI_SPEC_PATH",
         "--",
-        "bunx",
+        "bun",
+        "x",
         "-y",
         "@ivotoby/openapi-mcp-server@1.16.1",
         "--tools",

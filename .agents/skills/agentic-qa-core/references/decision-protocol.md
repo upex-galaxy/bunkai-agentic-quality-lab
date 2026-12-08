@@ -47,6 +47,48 @@ asserting both fails one of them forever.
 
 ---
 
+## 1.1 A batch of questions
+
+One Story, or one batch of Stories, can raise many questions at once (Shift-Left refinement is the usual
+case). The order in §1 holds for the batch as a whole: no question is asked when another answer in the
+same batch already decides it, and what reaches a person is only what the record cannot resolve, in as
+few rounds as possible. Three steps, in order. The research that feeds them, and the check on a DECIDED answer before it is
+applied, are `./question-research.md` and `./adversarial-verification.md` §6.
+
+### Admission
+
+Before a question joins the batch, drop or reshape it:
+
+- It changes nothing: no AC, outline, scope line or expected result would differ by its answer. Drop it.
+- The record already answers it (§2): follow and cite the source (§3). It is not asked.
+- It duplicates a question already open in the batch, on the Story or on a sibling. Keep one, and list
+  every place it applies.
+- A `Pending:` note whose answer is now in the record is removed silently, without a question.
+- It mixes a part the record decides with a part it does not. Split it: follow the decided part, and ask
+  only the open one.
+
+### Dependency graph
+
+Each surviving question carries `dependsOn`: the IDs of the questions whose answer could change it or make
+it moot. Order the batch topologically, roots first.
+
+- A cycle is one compound question, asked once.
+- A written tie counts as a dependency even when nobody declared it: a `Pending:` note, an outline that
+  reads "depending on the answer to...", a question that quotes another's option.
+
+### Per graph level
+
+Take one level at a time: search (§2), decide (§4) or escalate (§5), apply, then cascade before the next
+level.
+
+- The cascade re-evaluates every question that depends on what was just settled: it may now be followed,
+  decided or moot. A moot question is dropped, not asked.
+- Escalation goes in rounds by graph level, extending `./decision-elicitation-doctrine.md` §7: a round
+  holds only questions whose roots are already answered, and the sweep's own rounds follow that order,
+  not the order the questions appeared in.
+
+---
+
 ## 2. Search the record first
 
 Before deciding, before dispatching and before drafting any question for a person, check whether the
@@ -113,7 +155,7 @@ comments in source 4 and treats them as record, within three limits:
 
 ## 4. Not settled, technical, inside the plan: decide it
 
-The plan is the boundary. At an autonomy-2 stage a person approves the plan or the batch; every call
+The plan is the boundary. At an autonomy-2 stage a person approves the plan or the batch, except the Stage 1 plan of `sprint-testing`, which is reported with what the agent decided and not approved; every call
 inside it is the agent's. A call that changes the plan itself (adds or drops an AC, a Story, a surface
 the plan excluded, an environment, a role) is a plan change and goes back to the person the stage names.
 At an autonomy-3 stage the stated limits are the plan.
@@ -123,10 +165,18 @@ At an autonomy-3 stage the stated limits are the plan.
 | which technique fires and how far an AC explodes (`./test-design-doctrine.md`) | what the AC means when it is ambiguous about behaviour |
 | UI, API or DB leg for a check; seed data; which existing role runs a case | adding a role, an environment or a surface the plan left out |
 | Bug, Defect or Improvement by `./defect-management-doctrine.md`; severity by its derivation | filing the issue at all, and any security severity recalibration (the person signs both) |
-| KATA shape inside the approved `automation-plan.md`: locator, component, fixture choice | the plan before a line of code, and the merge |
+| KATA shape inside the approved `automation-plan.md`: locator, component, fixture choice | the plan before a line of code; the merge only where `git_strategy.policy.merge_mode` gives it to a person (the approval under `human-approves`, the merge itself under `manual`) |
 | how to investigate a red test before classifying it | the CAUTION verdict |
 
 Most calls need only a choice and one line of why in the report.
+
+Three stop rules guard the calls made at this level:
+
+- A justification that needs "probably" or "we assume" is not a decision. Escalate it.
+- A person's answer that departs from the proposal on the person's own inference, and not on a source, is
+  a contradiction with the proposal. Escalate with both readings side by side, and apply neither.
+- One decision per decision. Anything the proposal did not bring is a separate question, with its own
+  admission and place in the graph.
 
 A scored panel is optional, for a call that is close and either hard to reverse or a precedent other
 sessions will copy (an ATC naming scheme for a module, a data-isolation approach a whole suite inherits).
@@ -162,9 +212,12 @@ The list is exhaustive, and a question outside it is the agent's.
    production surface with anything but its dedicated account, or accepting a risk nobody accepted
    before escalates.
 3. Irreversible or outward with no undo. Deleting tracker issues or test data, a destructive write on
-   a shared environment's database, a production action with no rollback, a merge, a history rewrite or a
-   force push, a message to someone outside the session, spending money. A write the approved plan
-   already names (creating the ATP, firing a mapped transition) is the plan, not an escalation.
+   a shared environment's database, a production action with no rollback, a history rewrite, a force
+   push or a remote branch deletion, a message to someone outside the session, spending money. A write
+   the approved plan already names (creating the ATP, firing a mapped transition) is the plan, not an
+   escalation. A push or a merge is not on this list by itself: the git policy decides whose it is
+   (`AGENTS.md` Critical Rule 5 and `git_strategy.policy.merge_mode`), and what stays a person's under
+   every policy is the closed list in `edd/references/human-gates.md`.
 4. What a person signs, or reserved. The "The person signs" column of `./stage-gates.md`
    §"Contract table", for the stage being run, plus every standing instruction from the operator: a line
    in the brief, a Critical Rule that requires confirmation (Rule #5 under `confirm`), an owner decision
@@ -201,6 +254,10 @@ write up what it decided.
 Each entry is append-only and carries the question in the shape a later search would use, the decision as
 an instruction someone can follow, the options considered and why the loser lost, its scope and how long it
 stands, and the entry it supersedes, if any.
+
+A batch ends with one notification block, one line per question: `ID · FOLLOWED|DECIDED|ESCALATED ·
+decision · basis · rejected: <option>, why · applied in <fields>`. Under it: the fields touched, what stays
+outside the session's reach, how to revert, and the gate state.
 
 Every call the agent decided itself also appears in the stage report, as decided, with its one line of
 why, so "the agent chose" becomes "the agent chose and said so".

@@ -15,12 +15,12 @@ The directory has two roles:
 
 | File | What it is | Who edits it | How to regenerate |
 |---|---|---|---|
-| `project.yaml` | Human-edited project config: project name, repo paths, URLs, MCP server names, issue-tracker metadata, default env. ALSO holds the `git_strategy:` block (this repo's git workflow — read by `git-flow-master`; see §"`git_strategy`" below), the `updater:` block (files `bun sync` must keep as the project's own; see §"`updater`" below), and the `orchestration:` block (defaults for supervised multi-session worker fleets — read by `orca-orchestration`; see §"`orchestration`" below). | You (project owner) / `git-flow-master` (git_strategy block) / `orca-orchestration` (orchestration block) | `bun run agents:setup` (identity/env fields) or edit by hand. The `git_strategy:` block is filled by `git-flow-master` Strategy Setup, NOT by `agents:setup`. |
+| `project.yaml` | Human-edited project config: project name, repo paths, URLs, MCP server names, issue-tracker metadata, default env. ALSO holds the `git_strategy:` block (this repo's git workflow — read by `git-flow-master`; see §"`git_strategy`" below), the `updater:` block (files `bun sync` must keep as the project's own; see §"`updater`" below), and the `orchestration:` block (defaults for supervised multi-session worker fleets — read by `agent-orchestration`, the user-level skill; see §"`orchestration`" below), and the `board:` block (the sprint modules' status buckets and the few values with no other home — read by `cli/lib/sprint-source/`; see §"`board`" below). | You (project owner) / `git-flow-master` (git_strategy block) / `agent-orchestration` (orchestration block) | `bun run agents:setup` (identity/env fields) or edit by hand. The `git_strategy:` block is filled by `git-flow-master` Strategy Setup, NOT by `agents:setup`. |
 | `jira-fields.json` | Auto-generated catalog of every custom field in your Jira workspace, keyed by canonical slug. Each entry has `id`, `type`, optional `name`, `options`, `system`, `provider`. | Generated only — **do not edit by hand** | `bun run jira:sync-fields` |
 | `jira-workflows.json` | Auto-generated catalog of workflow statuses + transitions per `work_type`, keyed by canonical slug. Each `work_type` entry has `jira_issue_type`, `workflow_scheme`, `workflow`, `statuses`, `transitions`. | Generated only — **do not edit by hand** | `bun run jira:sync-workflows` |
 | `jira-link-types.json` | Auto-generated catalog of every issue link type in your Jira workspace (e.g. `blocks`, `relates`, `is caused by`), keyed by canonical slug. Each entry has `id`, `name`, `outward`, `inward`, `exists_in_workspace`. | Generated only — **do not edit by hand** | `bun run jira:sync-link-types` |
 | `jira-required.yaml` | Declarative manifest of the custom fields AND `work_types:` (issue types + canonical statuses + canonical transitions) the methodology requires. The contract between skills and the user's Jira. | Methodology maintainers | Updated when a skill adds or drops a `{{jira.<slug>}}` / `{{jira.work_type.*}}` / `{{jira.status.*}}` / `{{jira.transition.*}}` reference. |
-| `project.schema.yaml` | The TEMPLATE `project.yaml` is compared against: the same file with its placeholders blank, its methodology defaults kept, and every value or comment that is the BOILERPLATE's own identity replaced. Generated upstream, SYNCED here like any other upstream file. `bun sync` uses it to offer the keys this project lacks. | Generated only — **do not edit by hand**, and in a consumer project do not regenerate it either: it is upstream's, not yours | `bun run agents:schema` (boilerplate only). Here: `bun sync`. See what you are missing with `bun run agents:schema --project`. |
+| `project.schema.yaml` | The documented TEMPLATE `project.yaml` is compared against, and the one file that explains every key: `project.yaml` itself carries values only, because Claude Code loads it into every session (ADR-0025). Placeholders `null`, methodology defaults kept, and every value that is the BOILERPLATE's own identity replaced. Written and synced upstream, SYNCED here like any other upstream file. `bun sync` uses it to offer the keys this project lacks, inserted as values without comments. | Upstream maintainers (comments by hand, values synced by `bun run agents:schema`). In a consumer project, read it, do not edit or regenerate it: it is upstream's, not yours | `bun run agents:schema` (boilerplate only). Here: `bun sync`. See what you are missing with `bun run agents:schema --project`. |
 | `README.md` | This file. | Methodology maintainers | — |
 
 ## `git_strategy` (block inside `project.yaml`)
@@ -65,7 +65,7 @@ updater:
 ```
 
 - **When to list a path**: a synced file you merged by hand and want to keep across syncs. The parity row `project edit overwritten; backup: .backups/...` names exactly that situation and ends with the fix (`add the path to updater.protected_paths in .agents/project.yaml so the next sync keeps your merge`); the saved `parity-plan.md` repeats it under the row as the YAML to paste.
-- **Semantics**: identical to the upstream watchlist. Never overwritten (also under `--auto` and `--force`), delivered once from upstream when the file is missing locally, included in the sparse checkout so its upstream copy can be diffed, one drift row per upstream change (marker under `.template/upstream-sha/`).
+- **Semantics**: identical to the upstream watchlist. Never overwritten (also under `--auto` and `--force`), delivered once from upstream when the file is missing locally, included in the sparse checkout so its upstream copy can be diffed, one drift row per upstream change (marker under `.template/upstream-sha/`), except a path in `PATH_PREREQUISITES`, whose BLOCKING row repeats on every run until its gate passes.
 - **Validation**: a path outside the repo (absolute, `..`), under `.git`, a directory, or a non-string is reported at the start of the run (`updater.protected_paths (.agents/project.yaml): entrada ignorada "...": <reason>.`) and ignored; the run continues. Duplicates and paths already on the upstream watchlist are folded silently.
 - **Bootstrap-only**: `project.yaml` is never synced, so the list is entirely yours. The nested list is structured config read directly by the updater, so `vars:check` skips it (same carve-out as `git_strategy` and `qa.qa_epics`).
 
@@ -122,17 +122,42 @@ The `hooks` block grows on every `bun sync` too, before the compatibility check 
 
 ## `harnesses` (top-level list in `project.yaml`)
 
-Which host harnesses this project uses, any of `claude`, `opencode`, `codex` (ADR-0012).
+Which host harnesses this project uses, any of `claude`, `opencode`, `codex`, `pi` (ADR-0012).
 
 ```yaml
 harnesses: [claude] # e.g. a team on Claude Code only
 ```
 
 - **What it decides**: every compatibility gate (`agents:compat:check`, `setup:doctor`, the installer, `bun sync`) checks only the listed harnesses. A harness left out may delete its files (`HARNESS_FILES` in `cli/lib/harness-selection.ts`), and the updater stops delivering them.
-- **Absent or `null`**: detected from the files present. A harness is in use while ANY of its files exists, so deleting one file of a harness still fails its contract; nothing found at all checks all three.
+- **Absent or `null`**: detected from the files present. A harness is in use while ANY of its files exists, so deleting one file of a harness still fails its contract; nothing found at all checks every harness.
 - **Who writes it**: `bun setup` adds the agents you select (union only, it never removes one) and then offers to delete the files of each harness left out (default keep). Edit the list by hand to drop one.
-- **The boilerplate itself** checks all three, whatever its own yaml says.
+- **The boilerplate itself** checks every harness, whatever its own yaml says.
 - Read directly by `cli/lib/harness-selection.ts`, so `vars:check` skips it.
+
+## `checks` (block inside `project.yaml`)
+
+How a project scopes three gates whose shipped rules do not fit an adopted app. Each key is documented in `project.schema.yaml`; the reader is `cli/lib/check-scope.ts`. Absent or empty, every gate behaves exactly as shipped, and the boilerplate itself keeps the defaults.
+
+```yaml
+checks:
+  mcp_parity:
+    mode: local-only # strict (default) | local-only
+    relay:
+      pi: [bun, scripts/mcp-launch.ts] # exact argv prefix; the server id follows it
+    unrelayed:
+      pi: [instance-n8n-mcp] # http servers the relay cannot carry, warned by name
+  vars_check:
+    skip_paths: [.agents/skills/<slug>/**]
+  docs_check:
+    include: []
+    exclude: [docs/todo/**]
+```
+
+- **`mcp_parity`** (`agents:compat:check`): `local-only` treats the canonical `.mcp.json` as a per-machine file a committed `.gitignore` must ignore; `relay` accepts Pi entries that start each stdio server through one tracked launcher instead of copying it; `unrelayed` records the servers that launcher cannot carry (http, disabled, or taking a value from the host), each one warned by name. Under `local-only` a committed host may hold no literal credential in env, headers, the url or args.
+- **`vars_check.skip_paths`**: inside a project-owned folder with its own `{{...}}` syntax, an undeclared bare `{{NAME}}` is ignored; everything else is checked as usual.
+- **`docs_check.include` / `exclude`**: scope the doc pages only. The agent-facing markdown, the roster, the contracts and the `bun run` check of `AGENTS.md` are never scoped.
+- **Fail closed**: a malformed value, a glob that matches nothing, or a skip path over the framework surface fails the gate that owns the key, naming it.
+- **Not a `{{VAR}}` source**: `vars:check` skips the block.
 
 ## `secrets` (block inside `project.yaml`)
 
@@ -152,31 +177,65 @@ secrets:
 - **Steps and CI**: `INSTALLER.md` ("Secret manager (advanced)").
 - Read directly by the installer, not a `{{VAR}}` source.
 
+## `board` (block inside `project.yaml`)
+
+Configuration of the sprint modules (the Sprint Board, the Merge Line and the evidence page), read by `cli/lib/sprint-source/config.ts` (ADR-0019). The block holds only what has no other home; everything else is DERIVED on every load from the key that already owns it, so no second copy exists to go stale.
+
+| Value | Where it comes from |
+|---|---|
+| ticket key pattern | `project.project_key` (`^<key>-\d+$`); `board.ticket_key_pattern` overrides it |
+| environment | `testing.default_env` |
+| mainline branch | `git_strategy.branches.production` |
+| required approvals | `git_strategy.policy.require_pr_reviews` |
+| Jira host | `issue_tracker.atlassian_url` |
+| TMS modality | `testing.tms_cli`, when `board.source` is `auto` |
+| board title | `project.project_name`, unless `board.brand.name` is set |
+
+The keys, their allowed values and the shipped defaults are the commented `board:` block in `.agents/project.schema.yaml`.
+
+- **`source`**: `auto` (follows `testing.tms_cli`: `bun xray` = `jira-xray`, anything else = `jira-native`), `jira-xray`, `jira-native`, or `none`, which reads the `tickets_file` the owner edits (default `.context/sprint/tickets.yaml`, versioned on purpose: with no tracker it IS the system of record). The demo sprint under `cli/lib/sprint-source/fixtures/demo/` shows its shape.
+- **`statuses`**: every status a ticket or bug can hold, in exactly one bucket (tickets: `not_ready`, `in_test`, `tested`, `blocked`, `dropped`; bugs: `open`, `fixed`, `resolved`, `discarded`). The Jira sources name statuses by the workflow slugs of `jira-workflows.json`, each domain checked against its own work types (tickets: `story` and `tech_story`; bugs: `bug` and `defect`); the `none` source by its own strings. A status in no bucket FAILS the snapshot instead of being counted; `[]` means no status belongs there. `statuses.tests` maps raw test outcomes to `PASSED`, `FAILED`, `NOT RUN`, `BLOCKED`, `DEFERRED` and ships with the Xray run statuses and the jira-native `test_status` options. `BLOCKED` and `DEFERRED` are reasons a test is NOT RUN (`DEFERRED` is the discovery-driven doctrine's `DEFERRED (execution)`, never the ROI `Deferred` verdict), and counts fold them into NOT RUN.
+- **Unconfigured is not an error**: while every ticket and bug bucket is `null` (how the template ships), `bun run board:check` prints one INFO line and exits 0. A misspelled or unknown key anywhere in the block is an error, never "unconfigured". Filled, it validates every slug against `jira-workflows.json`, prints each derived value with its source, and warns about workflow statuses no bucket lists yet. With `source: none` it also warns when git ignores the `tickets_file`.
+- **`bug_jql`**: the sprint's own bug rows for the Bugs view (the jira sources). `null` = derived from `jql`, its one issuetype clause swapped for the bug work types (`board:check` prints it); set it when `jql` has an `OR`, a `NOT` or several issuetype clauses, where nothing is derived and the view says "not checked".
+- **Who fills it**: by hand, when the project adopts the sprint board. Once `jira-workflows.json` exists, `agents:setup` lists the workflow statuses no bucket holds yet with a suggested bucket and, on one confirm, appends them (never moving a status already in a bucket); `--non-interactive` only prints them.
+- **Identity**: the query, the status buckets, people and brand are this project's own, so `agents:schema` blanks them in the template.
+- Read directly by `cli/lib/sprint-source/config.ts`, so `vars:check` skips it.
+
 ## `orchestration` (block inside `project.yaml`)
 
-Default settings for **supervised multi-session worker fleets** — one conductor session coordinating N persistent workers through the Orca runtime (or, without Orca, the same launch lines pasted by hand). Owned and read by the `orca-orchestration` skill. Unlike `git_strategy` and `updater`, this block is a **flat, top-level section like `project:` or `testing:`** — its scalar leaves ARE `{{VAR}}` template variables, resolved lexically by their bare leaf name (no `ORCHESTRATION_` prefix), per the flat-key rule in §"Variable syntax conventions" below.
+Default settings for **supervised multi-session worker fleets** — one conductor session coordinating N persistent workers through the Orca runtime (or, without Orca, the same launch lines pasted by hand). Read by the user-level `agent-orchestration` skill; what this repo fills into it is `.agents/skills/agentic-qa-core/references/fleet-project-profile.md`. Unlike `git_strategy` and `updater`, this block is a **flat, top-level section like `project:` or `testing:`** — its scalar leaves ARE `{{VAR}}` template variables, resolved lexically by their bare leaf name (no `ORCHESTRATION_` prefix), per the flat-key rule in §"Variable syntax conventions" below.
 
 ```yaml
 orchestration:
   max_workers: 4        # concurrent workers per round (example value)
-  default_agent: claude # claude | codex | opencode
-  default_model: ''     # full provider model id; empty = the harness default
-  default_effort: high  # harness effort level when supported
+  default_agent: claude # claude | codex | opencode | pi
+  default_model: claude-opus-5-5   # worker model: full provider model id, never an alias
+  default_effort: high             # harness effort level when supported
+  conductor_model: claude-opus-5-5 # conductor model: full provider model id
+  conductor_effort: high
+  subagent_model: sonnet           # the harness's subagent vocabulary, never a full id
+  permission_modes:                # map, read by path
+    conductor: auto
+    worker: bypass
+    subagent: inherit
+  model_overrides: []              # list, read by path
 ```
 
 | Field | `{{VAR}}` name | Description |
 |---|---|---|
-| `max_workers` | `{{MAX_WORKERS}}` | Ceiling on concurrent workers per round (a concurrency group inside a Jira-status wave — see `orca-orchestration/references/coordinator-playbook.md`). |
-| `default_agent` | `{{DEFAULT_AGENT}}` | Which harness launches a worker when the user doesn't say: `claude` \| `codex` \| `opencode`. |
-| `default_model` | `{{DEFAULT_MODEL}}` | Full provider model id passed to the launch line; empty string defers to the harness's own default. |
-| `default_effort` | `{{DEFAULT_EFFORT}}` | Effort level passed to the launch line, when the harness supports one. |
+| `max_workers` | `{{MAX_WORKERS}}` | Ceiling on concurrent workers per round (a concurrency group inside a Jira-status wave — see `agentic-qa-core/references/fleet-project-profile.md` §1). |
+| `default_agent` | `{{DEFAULT_AGENT}}` | Which harness launches a worker when the user doesn't say: `claude` \| `codex` \| `opencode` \| `pi`. |
+| `default_model` | `{{DEFAULT_MODEL}}` | The WORKER model: full provider model id passed to the launch line, never an alias (an alias moves between rounds, gotcha G29 of `agent-orchestration`). Empty `''` is allowed only when the conductor reads the model off the worker's screen at readiness and records it in the roster. |
+| `default_effort` | `{{DEFAULT_EFFORT}}` | Effort level passed to the worker launch line, when the harness supports one. |
+| `conductor_model` | `{{CONDUCTOR_MODEL}}` | The CONDUCTOR model, same rule as `default_model`: a full provider model id. |
+| `conductor_effort` | `{{CONDUCTOR_EFFORT}}` | The conductor's effort level, when the harness supports one. |
+| `subagent_model` | `{{SUBAGENT_MODEL}}` | The model a one-shot subagent gets, in the harness's OWN subagent vocabulary, never a full id (Claude Code's Agent tool takes `sonnet` \| `opus` \| `haiku` \| `fable`). |
+| `permission_modes` | *(none, read by path)* | Map `conductor` / `worker` / `subagent` to a mode in the repo vocabulary `bypass` \| `auto` \| `ask` \| `inherit`. Translated per harness in ONE table: `agent-orchestration`, machine setup §3. A supervised worker's real mode comes from the orchestrator app's per-agent default arguments (the native launch takes no argv): this map declares what the conductor verifies at readiness. Read by path (`orchestration.permission_modes.<tier>`), never as a `{{VAR}}`. Why these defaults and the security tradeoff of `bypass`: ADR-0024. |
+| `model_overrides` | *(none, read by path)* | List of `{topics: [...], tier: worker \| conductor \| subagent, model: <id>, effort: <level>}`, e.g. `{topics: [security, migration], tier: worker, model: <full id>, effort: max}`. The conductor matches a brief's topics against it when it picks a model; empty = the tier defaults. Read by path, never as a `{{VAR}}`. |
 | `orchestrator_name` | `{{ORCHESTRATOR_NAME}}` | The orchestration application, as the operator names it. Prose only. |
 | `orchestrator_cli` | `{{ORCHESTRATOR_CLI}}` | The binary on `PATH`. Empty = no orchestrator on this machine: every workflow skill falls back to the pasted-launch-line path and says NOTHING about it. |
-| `message_verb` | `{{MESSAGE_VERB}}` | The command that carries **messages between sessions**. Byte-intact. |
-| `terminal_verb` | `{{TERMINAL_VERB}}` | The command that **drives a terminal**: commands, CLI calls, harness slash-commands, keystrokes. Truncates a long payload silently and keeps only the TAIL. |
-| `orchestrator_skills` | *(none — a list)* | Vendor skills the orchestrator installs at user level, loaded ALONGSIDE `/orca-orchestration`. Referenced by path (`orchestration.orchestrator_skills`), never as a `{{VAR}}`: a list is not a substitutable scalar, same carve-out as `git_strategy.protected`. |
 
-**`message_verb` and `terminal_verb` are NOT interchangeable, and that pair is the point.** The test: if a HUMAN would read it, it does not go through `terminal_verb`; if a shell or a TUI would EXECUTE it, that is what the verb is for. One structural exception: a supervised worker's FIRST prompt must go through `terminal_verb`, because the native launch has no argv — keep it short and pointing at a file. Full doctrine, measurements and the reverse-direction rules: `orca-orchestration/references/channel-discipline.md`.
+**Three tiers, one profile.** A *conductor* is the session the human types into, or a middle conductor another session launched; a *worker* is a session a conductor launched; a *subagent* is a one-shot dispatch inside a turn. `default_model` / `default_effort` are the worker tier, `conductor_*` and `subagent_model` the other two, and `permission_modes` and `model_overrides` are keyed by the same tier names. Every value is a fallback: an explicit user instruction in the conductor session overrides it for that run. `default_model` keeps its name for compatibility, because `bun sync` only inserts keys and never renames one (an old key would be stranded downstream). A downstream project gets the new leaves through an interactive `bun sync`, which offers them and inserts them insert-only; with `--auto` they are listed, not inserted, because the `orchestration:` block already exists there. An existing value is never changed, so a project that had `default_model: ''` keeps it until someone sets it. Decision record: `.context/ADR/ADR-0024-agentic-work-profile-and-permission-posture.md`.
 
 **Naming the orchestrator here is what lets a skill stop hardcoding it.** A project on a different orchestrator keeps the whole doctrine and swaps the values of the `orchestration:` block.
 
@@ -270,7 +329,7 @@ You're now ready to invoke any skill (`/sprint-testing`, `/test-documentation`, 
 
 When you add or edit a skill that references project values or Jira fields:
 
-- **Project values** (paths, URLs, project keys, etc.) — use `{{VAR_NAME}}`. Add the variable to `.agents/project.yaml` with `null` plus a `# TODO:` comment so a new user knows what to fill in. The next `bun run agents:setup` (or a manual edit) will populate it.
+- **Project values** (paths, URLs, project keys, etc.) — use `{{VAR_NAME}}`. Document the variable in `.agents/project.schema.yaml` (`null` plus a `# TODO:` comment with an example, so a new user knows what to fill in), and add it to `.agents/project.yaml` as a value only, no comment (ADR-0025); `bun run agents:schema:check` fails while one side lacks it. The next `bun run agents:setup` (or a manual edit) will populate it.
 
 - **Session values** (computed at runtime) — use `<<VAR_NAME>>`. No declaration needed; it's a documentation marker for the skill consumer.
 
@@ -328,6 +387,7 @@ When the methodology evolves and needs a brand-new canonical status or transitio
 | `bun run jira:check` | Compare `jira-required.yaml` vs `jira-fields.json` (custom fields) AND vs `jira-workflows.json` (work types, statuses, transitions) → setup report. Flags: `--json` (machine-readable), `--verbose` (include OK rows), `--help`. Exits 1 if any required field, `work_type`, status or transition is missing or mismatched. |
 | `bun run vars:check` | Validate every `{{VAR}}`, `{{jira.<slug>}}`, `{{jira.<slug>.<option>}}`, `{{jira.work_type.*}}`, `{{jira.status.*}}` and `{{jira.transition.*}}` reference across the roots `scripts/lint-vars.ts` scans. Exits 1 if any are undeclared. |
 | `bun run agents:setup` | Interactive CLI to fill / edit `.agents/project.yaml`. Flags: `--non-interactive` (env-driven for CI), `--dry-run`, `--reset`, `--help`. |
+| `bun run board:check` | Validate the `board:` block against `jira-workflows.json` (no network; part of `repo:check`). Unconfigured = one INFO line, exit 0. Flags: `--snapshot` (take a snapshot with the configured source, print JSON), `--demo` (snapshot the committed demo sprint), `--discover`, `--help`. |
 
 ## Troubleshooting
 

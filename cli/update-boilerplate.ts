@@ -194,6 +194,7 @@ const ENV_SCHEMA_FILES = ['.env.schema', '.env.core.schema'];
 const CODEX_FRAMEWORK_FILES = ['hooks.json'];
 const PI_ADAPTER_FILES = ['agentic-qa.js'];
 const PI_CONFIG_FILES = ['mcp.json'];
+export const EDD_WORKFLOW_FILES = ['evidence.yml', 'evidence-push.yml', 'edd-promotion.yml'];
 const CLAUDE_ROOT_CONFIG_FILES = ['settings.json'];
 // The framework helpers under `tests/utils/`: pure logic every project runs as
 // is (outcome classes, the known-defect marker, the Xray JSON body) plus their
@@ -376,6 +377,7 @@ export const COMPONENTS: Component[] = [
   { name: 'orca-config', type: 'file-list', paths: ['.'], files: ORCA_CONFIG_FILES, bootstrapOnly: true },
   { name: 'oxlint-config', type: 'file-list', paths: ['.'], files: OXLINT_CONFIG_FILES, bootstrapOnly: true },
   { name: 'playwright-cli-config', type: 'file-list', paths: ['.playwright'], files: PLAYWRIGHT_CLI_CONFIG_FILES, bootstrapOnly: true },
+  { name: 'edd-workflows', type: 'file-list', paths: ['.github/workflows'], files: EDD_WORKFLOW_FILES, bootstrapOnly: true },
 ];
 
 // --- BOILERPLATE-ONLY FILES (cli/lib/boilerplate-only.ts) ---
@@ -547,7 +549,9 @@ SKILLS DE LA COMUNIDAD (al final):
   Corre \`bunx skills update <nombres> -g -y\` para las skills de usuario que
   instala \`bun setup\` (USER_LEVEL_SKILLS) y \`-p\` para las de proyecto
   (PROJECT_LEVEL_SKILLS), solo las que el CLI de skills tiene instaladas desde
-  esa misma fuente. Omite una skill instalada como symlink fuera del store del
+  esa misma fuente. Una skill de proyecto declarada que falta se instala con
+  \`bunx skills add\` (las de usuario solo se avisan: pudiste rechazarlas).
+  Omite una skill instalada como symlink fuera del store del
   CLI (un link de desarrollo) y copia antes cada skill de proyecto a
   .backups/. Nunca bloquea: un fallo es un aviso. --no-skills-update o
   ${SKILLS_UPDATE_OPT_OUT_ENV}=1 lo desactivan.
@@ -1002,7 +1006,15 @@ export function makeAgentCompatibilityHook(
     sink.step(deferSkillsAlias
       ? 'Revisando superficies de los harnesses (el alias .claude/skills espera al commit de la migración)…'
       : 'Regenerando superficies de los harnesses (alias .claude/skills)…');
-    const repair = repairAgentSurfaces(root, { deferSkillsAlias });
+    let repair: ReturnType<typeof repairAgentSurfaces>;
+    try { repair = repairAgentSurfaces(root, { deferSkillsAlias }); }
+    catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const check = checkAgentCompatibility(root);
+      runFacts.compat = { ...check, ok: false, errors: [message, ...check.errors] };
+      sink.step(`El alias .claude/skills no se pudo reparar: ${message.split('\n')[0]}`);
+      return;
+    }
     runFacts.compat = repair.check;
     runFacts.aliasDeferred = repair.aliasDeferred;
     runFacts.shadowingCommandsMoved = repair.shadowingCommandsMoved;
@@ -1120,7 +1132,8 @@ export async function backfillProjectYamlFromSchema(
       const missing = partial.reduce((n, g) => n + g.paths.length, 0);
       sink.warn(`Tu \`${SCHEMA_SOURCE}\` no tiene ${missing} clave(s) que el schema de upstream declara dentro de bloques que ya tienes.`);
       for (const gap of partial) { sink.step(`  ${gap.block}: ${gap.paths.join(', ')}`); }
-      sink.step('Modo --auto: un bloque existente no se modifica. Ejecuta el updater interactivo, o `bun run agents:schema --project`.');
+      sink.step('Modo --auto: un bloque existente no se modifica. Para insertar sus claves (insert-only, ningún valor tuyo cambia):');
+      for (const gap of partial) { sink.step(`  bun run agents:schema --project --insert ${gap.block}`); }
     }
     if (partial.length === delta.gaps.length) { return; }
   }
@@ -1155,7 +1168,7 @@ export async function backfillProjectYamlFromSchema(
   }
 
   if (applied.length === 0) {
-    sink.step('Omitido. Ejecuta `bun run agents:schema --project` cuando quieras ver qué falta.');
+    sink.step('Omitido. `bun run agents:schema --project` lista lo que falta y `bun run agents:schema --project --insert <bloque>` lo inserta.');
     return;
   }
   try { fs.writeFileSync(consumerPath, current); }
@@ -1315,6 +1328,19 @@ function makeYamlBackfillHook(
 
 // --- HOOK COMPOSITION ---
 
+export function eddWorkflowsDelivered(summary: Pick<RunSummary, 'applied'>): string[] {
+  const wanted = new Set(EDD_WORKFLOW_FILES.map(f => `.github/workflows/${f}`));
+  return summary.applied.map(a => a.entry.path).filter(p => wanted.has(p));
+}
+
+function makeEddWorkflowsHook(sink: ReportSink): (summary: RunSummary) => Promise<void> {
+  return async (summary: RunSummary): Promise<void> => {
+    for (const p of eddWorkflowsDelivered(summary)) {
+      sink.step(`EDD: delivered ${p} because it was missing; bun sync never overwrites it once it exists.`);
+    }
+  };
+}
+
 /** Run several afterApply hooks in sequence (each isolated; one failure warns, never aborts). */
 function composeHooks(
   sink: ReportSink,
@@ -1426,7 +1452,7 @@ const PROTECTED_WATCHLIST: ProtectedWatchEntry[] = [
   // The reporter and the two helpers that carry project wiring. Their pure
   // neighbours sync through `tests-utils`; these get a drift row with the hunks.
   { path: 'tests/KataReporter.ts', reason: 'the project\'s reporter: merge upstream\'s outcome records (reports/test-outcomes.json, the run id shared with atc_results.json), without which the board never shows an automated result' },
-  { path: 'tests/utils/decorators.ts', reason: 'the @atc decorator adapted per project: merge upstream\'s AtcResult.playwrightTestId and the runtime test.skip() as SKIP' },
+  { path: 'tests/utils/decorators.ts', reason: 'the @atc decorator adapted per project: merge upstream\'s credential masking of step arguments, AtcResult.playwrightTestId and the runtime test.skip() as SKIP' },
   { path: 'tests/utils/jiraSync.ts', reason: 'the project\'s TMS write-back: merge upstream\'s Xray body built through the synced tests/utils/xrayResults.ts and its key check before authenticating' },
   // Since the api-login split the generic CLI lives in `scripts/lib/api-login-core.ts`
   // (plainly synced) and the project's auth flow in `scripts/api-login.project.ts`
@@ -2477,6 +2503,7 @@ async function main(): Promise<void> {
             // the sync must already resolve skills through `.claude/skills`.
             makeAgentCompatibilityHook(sink),
             makeKataManifestHook(sink),
+            makeEddWorkflowsHook(sink),
             // Before the compat check reads settings.json? No: after. This merge
             // only ADDS allow and deny entries, which no compatibility contract
             // asserts on (the hook groups, which one does, merged first).
@@ -2568,7 +2595,8 @@ async function main(): Promise<void> {
 
 /**
  * The closing step: `bunx skills update` for the community skills
- * `cli/install.ts` declares (logic and measured CLI behaviour in
+ * `cli/install.ts` declares, plus `bunx skills add` for a declared project
+ * skill that is not installed yet (logic and measured CLI behaviour in
  * ./lib/user-skills-update.ts). Runs once, after the sync: in a self-update
  * the parent exits with the re-exec child's code, so only the child gets here.
  * Warnings only, so neither the exit code nor `--strict` ever depends on it.
@@ -2579,12 +2607,22 @@ async function main(): Promise<void> {
 async function updateCommunitySkills(sink: ReportSink, parsed: ParsedArgs, lang: 'es' | 'en'): Promise<void> {
   if (parsed.noSkillsUpdate || process.env[SKILLS_UPDATE_OPT_OUT_ENV] === '1') { return; }
   try {
-    const { PROJECT_LEVEL_SKILLS, USER_LEVEL_SKILLS } = await import('./install.ts');
+    const { buildCommunitySkillArgs, PROJECT_LEVEL_SKILLS, USER_LEVEL_SKILLS } = await import('./install.ts');
     sink.step(lang === 'en' ? 'Community skills: checking for updates' : 'Skills de la comunidad: buscando actualizaciones');
+    let declined: string[] = [];
+    try {
+      const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.template', 'installer.state.json'), 'utf8')) as { skills?: Record<string, string> };
+      declined = Object.entries(raw.skills ?? {}).filter(([, v]) => v === 'declined').map(([k]) => k.replace(/^community:global:/, ''));
+    }
+    catch {
+      declined = [];
+    }
     await runSkillsUpdate({
       cwd: process.cwd(),
+      declined,
       global: USER_LEVEL_SKILLS,
       project: PROJECT_LEVEL_SKILLS,
+      installMissingProject: item => buildCommunitySkillArgs(item, 'project', []),
       dryRun: parsed.dryRun,
       info: msg => sink.step(msg),
       warn: msg => sink.warn(msg),

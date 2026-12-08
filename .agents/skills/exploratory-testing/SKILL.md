@@ -18,7 +18,7 @@ compact_rules: |
   - Refute mandate: every Medium+ anomaly gets a Parallel verifier told to REFUTE it (join fan-out, data quirk, intended behaviour, harness artifact). It survives only if it cannot be explained away. Check a row's own invariant, not just that it differs from another row, and execute competing hypotheses side by side instead of inferring them. Canon: `agentic-qa-core/references/adversarial-verification.md`.
   - Verifier disagreement goes to a main-thread tie-break: a decisive query plus a direct read of the live code path. Never settle it with a third verifier or an average, and never let one agent's verdict stand alone on a data-integrity, money or security finding.
   - Oracle: behaviour with no AC is `oracle: observed`. "Is this intended?" goes to a person (decision-protocol kind 1): a batch through the `mkd` deck, a single question through the question tool. `oracle: confirmed` (who, where, when) makes the observation PASSED; `not intended` makes it FAILED and a proposed defect. Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §4.
-  - A candidate is PASSED or FAILED only when observed in the environment its precondition names. A code read, unit test, green CI or another environment leaves it NOT RUN with exactly one reason, BLOCKED or DEFERRED (execution), and it climbs the blocking ladder. With no coverable yet, its follow-up lives on the coverage Tech Story once approved, and until then as an item of the Handoff deck. Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §5.
+  - A candidate is PASSED or FAILED only when observed in the environment its precondition names. A code read, unit test, green CI or another environment leaves it NOT RUN with exactly one reason, BLOCKED or DEFERRED (execution), and it climbs the blocking ladder. Before writing either reason, run the unblock preflight (`sprint-testing/references/preflight-gate.md`, scope = the charter); DEFERRED (execution) needs an external cause. With no coverable yet, its follow-up lives on the coverage Tech Story once approved, and until then as an item of the Handoff deck. Canon: `agentic-qa-core/references/discovery-driven-doctrine.md` §5.
   - Never call anything that sends, notifies or pushes downstream; reads and previews are fine. A project's own list (`## Never-call endpoints` in `agent-project.md`) goes verbatim into briefing component 7.
   - Mutate only to set up a precondition, within the charter's budget. Record every created row in `created_rows` the moment it exists; cleanup re-reads each one (a delete's response code is not proof).
   - A person signs every write: each bug (`sprint-testing/references/reporting-templates.md` §1, gate §1.12, classified per `defect-management-doctrine.md` Part 1), each coverage Tech Story (`discovery-driven-doctrine.md` §3), each module-context write. This skill creates no Test and scores no ROI.
@@ -147,7 +147,7 @@ Full doctrine: `agentic-qa-core/references/preflight-gate.md`. Two laws apply: a
 
 ## Phase 0 (session resume check and session init)
 
-0.0 **Resume check** (`agentic-qa-core/references/session-management.md` §4). Compute `<scope>` = `<YYYY-MM-DD>-<scope-slug>`. Check `<<PRIMARY_ROOT>>/.session/exploratory-testing/<scope>/progress.md` (from a worktree, say so in one line and look in the primary). If it exists, read `plan.md`, `charter.md` and the tail of `progress.md`, surface the last completed step and the next one, and offer **resume / restart / abort**. On `restart`, archive the directory to `.session/.archive/<YYYY-MM-DD>-exploratory-testing-<scope>-aborted/` first.
+0.0 **Resume check** (`agentic-qa-core/references/session-management.md` §4). Compute `<scope>` = `<YYYY-MM-DD>-<scope-slug>`. Check `<<PRIMARY_ROOT>>/.session/exploratory-testing/<scope>/progress.md` (from a worktree, say so in one line and look in the primary). If it exists, read `plan.md`, `charter.md` and the tail of `progress.md`, surface the last completed step and the next one, and resume, saying in the report that earlier state was found. On `restart` (only when the person says so), archive the directory to `.session/.archive/<YYYY-MM-DD>-exploratory-testing-<scope>-aborted/` first.
 
 0.1 **Mode**. The first `$ARGUMENTS` token `flow`, `module` or `sweep` IS the mode and the rest is forwarded; a request that clearly names one flow, one module or a whole-product sweep is the answer too (args-as-answers); a ticket key routes to `sprint-testing`; otherwise ask the mode question (`references/scope-and-recon-planning.md` §1).
 
@@ -184,11 +184,11 @@ The instrument follows the weight of the decisions, not their count (`AGENTS.md`
 
 ### With nobody at the keyboard
 
-The waits in this skill are the resume / restart / abort offer, the mode question, the preflight checklist, the charter confirmation, the subagent-failure choice, and the Handoff decisions. `agentic-qa-core/references/decision-protocol.md` says which of them reach a person at all. For the rest:
+The waits in this skill are the mode question, the preflight checklist, the charter confirmation, the subagent-failure choice, and the Handoff decisions. `agentic-qa-core/references/decision-protocol.md` says which of them reach a person at all. For the rest:
 
 | Wait | Supervised worker | Routine with nobody |
 |---|---|---|
-| Resume, restart or abort | the conductor answers | resume the existing session |
+| Resume, restart or abort | resumes; restart or abort when the conductor says so | resume the existing session; restart or abort only when the brief says so |
 | Mode and charter confirmation | the conductor confirms | proceed only when the delegating brief names the scope and says go; otherwise write the charter, stop and report |
 | Preflight RED | the conductor decides | stop and report the RED |
 | Subagent failure | the conductor chooses | skip the surface and record "not covered this round" |

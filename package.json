@@ -35,7 +35,7 @@
   "scripts": {
     "agents:setup": "bun scripts/agents-setup.ts",
     "allure:agent": "bun --no-env-file scripts/launch.ts --warn bunx allure agent -- bunx playwright test",
-    "allure:generate": "bunx allure generate ./allure-results",
+    "allure:generate": "bun cli/oneshot-report/scrub.ts --then-generate",
     "allure:open": "bunx allure open",
     "allure:run": "bun --no-env-file scripts/launch.ts --warn bunx allure run -- bunx playwright test",
     "allure:watch": "bunx allure watch ./allure-results",
@@ -121,7 +121,14 @@
     "evidence": "bun cli/evidence-page/index.ts",
     "lint:cached": "eslint --cache --cache-location node_modules/.cache/eslint/.eslintcache .",
     "oxlint:check": "oxlint -c .oxlintrc.json",
-    "xray:payload": "bun tests/utils/xrayResults.ts"
+    "xray:payload": "bun tests/utils/xrayResults.ts",
+    "edd": "bun scripts/edd.ts",
+    "installer:manifest:check": "bun scripts/installer-manifest-check.ts",
+    "issues:weekly-digest": "bun scripts/weekly-issue-digest.ts",
+    "repo:gates": "bun run oxlint:check && bun run vars:check && bun run vars:schema:check && bun run skills:check && bun run instructions:check && bun run skills:registry:check && bun run docs:check && bun run shared:check && bun run installer:manifest:check && bun run agents:compat:check && bun run agents:schema:check && bun run kata:manifest:check && bun run vars:env:check && bun run board:check && bun run skills:test && bun run git:policy verify",
+    "report:oneshot": "bun --no-env-file cli/oneshot-report/index.ts",
+    "report:scrub": "bun cli/oneshot-report/scrub.ts",
+    "skills:test": "bun test --pass-with-no-tests ./.agents/skills"
   },
   "dependencies": {
     "@clack/prompts": "^1.4.0",

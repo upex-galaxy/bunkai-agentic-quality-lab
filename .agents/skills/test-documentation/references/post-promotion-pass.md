@@ -19,6 +19,10 @@ Load only for mode `post-promotion`. The pass moves a TC from `{{jira.status.tes
 
 ## 2. Steps
 
+0. (Optional) If step 4 would otherwise wait on the next scheduled suite run and the project ships a
+   `sanity.yml` workflow, dispatch it now for the TC's spec and let it finish: `gh workflow run sanity.yml
+   --ref <production> -f environment=staging -f test_type=e2e -f test_file=<spec path>`. Skip when no
+   `sanity.yml` workflow exists, or when CI timing already works for this project.
 1. `git fetch origin <production>`.
 2. List the TCs: `[ISSUE_TRACKER_TOOL] Search` with JQL
    `project = {{PROJECT_KEY}} AND status = "{{jira.status.test_case.pull_request}}"`, restricted to the `test_case`
@@ -44,6 +48,14 @@ Load only for mode `post-promotion`. The pass moves a TC from `{{jira.status.tes
   `branches.ephemeral_pattern`), because that TC is not automated yet.
 - It does not touch a TC at any other status, change a verdict or edit a Test body.
 - It runs no git writes: it reads `origin/<production>` and never commits, merges or pushes.
+
+## 3.1 Exception: automated with documented local execution
+
+A TC that cannot run in CI by design (not because it is flaky or unfinished) still takes steps 1 to 3 and 5 to 6
+unchanged: both checks on `origin/<production>` must pass. Step 4 reads the suite workflow for the cases CI does
+run. Step 5's comment is then the fixed one: `Automated with documented local execution: <spec path> on
+origin/<production>@<short sha>. CI cannot run it because <limitation>. Local run, supervised by a person: <exact
+command>`. A TC that could run in CI is not eligible. Canon: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6.
 
 ## 4. Report
 

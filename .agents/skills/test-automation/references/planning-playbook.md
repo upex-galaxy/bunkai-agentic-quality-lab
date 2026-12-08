@@ -324,7 +324,7 @@ Teardown: ...
 - [ ] No hardcoded waits
 - [ ] Aliases used
 - [ ] Tests pass locally
-- [ ] TMS TC moved to Pull Request on PR open (never "Automated" after local validation — Automated is exclusively the `merged` transition, once the code is on the production branch with CI green there)
+- [ ] TMS TC moved to Pull Request on PR open (never "Automated" after local validation — Automated is exclusively the `merged` transition, once the code is on the production branch with CI green there; a case CI cannot run by design is the exception: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6)
 ```
 
 Each box in Section 6 maps to a single commit; split a commit that would mix "new types" with "new ATC".
@@ -542,7 +542,7 @@ With every box checked, the plan is ready for the approval gate (§10) and then 
 
 ## 12. Interrupted-session recovery
 
-When `/test-automation` is invoked mid-flow, or resumed after context loss, the first stop is the Phase 0 session contract: read `.session/test-automation/<scope>/{plan.md, progress.md}` per `agentic-qa-core/references/session-management.md` and offer resume, restart or abort. A person picks; a supervised worker takes the launcher's choice; a routine resumes unless its brief says otherwise. `PROGRESS.md` and `ROADMAP.md` (in `test-specs/`) are the module-batch trackers. Read them to confirm which ticket the resume applies to; they complement the `.session/` contract and do not replace it.
+When `/test-automation` is invoked mid-flow, or resumed after context loss, the first stop is the Phase 0 session contract: read `.session/test-automation/<scope>/{plan.md, progress.md}` per `agentic-qa-core/references/session-management.md` and resume at the next planned stage, saying so in the report. Restart or abort only when the person, the launcher or the brief says so. `PROGRESS.md` and `ROADMAP.md` (in `test-specs/`) are the module-batch trackers. Read them to confirm which ticket the resume applies to; they complement the `.session/` contract and do not replace it.
 
 | Has plan? (`automation-plan.md`) | Has test code? (`tests/e2e/**` or `tests/integration/**`) | Resume from |
 |---|---|---|

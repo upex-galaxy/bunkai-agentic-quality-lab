@@ -88,7 +88,7 @@ All Plans and Runs follow one unified grammar, the QA planning ladder:
 {ACRONYM}: {scope-id}: {descriptor}
 ```
 
-- `ACRONYM`: `FTP` · `STP` · `ATP` · `RTP` (Plans) · `STR` · `ATR` · `RTR` (Runs; there is no FTR rung, because feature results are read from the per-Story ATRs and reviewed at sprint close next to the STR, and the results side has no aggregation edge) · `ATS` (Acceptance Test Set, per-Story, mandatory) · `TS` (feature-level Test Set, optional grouping) · `ReTest` (bug re-test Run). A reader or a JQL query sees altitude and plan-versus-run in the first token, and each Plan pairs visually with its Run.
+- `ACRONYM`: `FTP` · `STP` · `ATP` · `RTP` (Plans) · `STR` · `ATR` · `RTR` (Runs; there is no FTR rung, because feature results are read from the per-Story ATRs and reviewed at sprint close next to the STR, and the results side has no aggregation edge) · `ATS` (Acceptance Test Set, per-Story, mandatory) · `TS` (feature-level Test Set, optional grouping) · `ReTest` (re-test Run: a bug's fix verification, or a Story's later run of shift-right deferred cases). A reader or a JQL query sees altitude and plan-versus-run in the first token, and each Plan pairs visually with its Run.
 - `scope-id`: the key of the thing under test at that altitude: feature-Epic key, `Sprint#{N}`, Story key, or the project key or module for the product-altitude RTP.
 - `descriptor`: human-readable text that embeds the testing term where required (`Story Testing`, `Feature Testing`, `Regression Testing`).
 
@@ -104,7 +104,7 @@ All Plans and Runs follow one unified grammar, the QA planning ladder:
 | RTR: Regression Test Results (one per verdict) | Test Execution | `RTR: {env}-{YYYY-MM-DD}\|{release-tag}: Regression Testing` | `RTR: staging-2026-09-23: Regression Testing` |
 | ATS: Acceptance Test Set (per-Story, mandatory) | Test Set | `ATS: {US_ID}: {story title}` | `ATS: GX-101: Pay with credit card` |
 | Test Set (TS, feature-level, optional) | Test Set | `TS: {EPIC-KEY\|module}: Validate {feature}` | `TS: GX-42: Validate credit card payment` |
-| ReTesting (RTX) | Test Execution | `ReTest: {BUG-KEY}: {summary}` | `ReTest: GX-202: Does not show error when entering incorrect password` |
+| ReTesting (RTX) | Test Execution | `ReTest: {BUG-KEY\|STORY-KEY}: {summary}` | `ReTest: GX-202: Does not show error when entering incorrect password` (bug) · `ReTest: GX-101: Card payment after the account arrived` (Story, `sprint-testing/references/shift-right-deferral.md` §6) |
 | Precondition | Precondition | `{COMPONENT}: {required state}` (no ladder acronym) | `Payment: Authenticated user with a saved card` |
 
 Notes:
@@ -418,7 +418,7 @@ Every TC with variables includes a table explaining how to obtain each one:
 |-------|---------|--------------|
 | `automation-candidate` | Marked for automation | After positive ROI |
 | `manual-only` | Cannot or should not be automated | Human judgment / visual / physical |
-| `automated` | Implemented in code | After PR merged and test runs in CI |
+| `automated` | Implemented in code | After PR merged and test runs in CI (a case CI cannot run by design is the exception: `../../agentic-qa-core/references/discovery-driven-doctrine.md` §6) |
 
 ### Priority (optional)
 
@@ -468,10 +468,12 @@ Effort and Dependencies are divisors, so a higher score is worse.
 | > 5.0 | Automate | Excellent ROI; include in regression |
 | 3.0 - 5.0 | Automate with caution | Evaluate if a simpler alternative exists |
 | 1.5 - 3.0 | Case by case | Prior bug? Critical flow? If no, defer |
-| 0.5 - 1.5 | Probably defer | Include only if prior bug |
+| 0.5 - 1.5 | Probably defer | Include only if prior bug, and only as **Manual** — not as Candidate; otherwise Defer |
 | < 0.5 | Defer | Not worth the maintenance cost |
 
 The thresholds are strict on purpose. Every test has a maintenance cost, most bugs do not recur after the first fix, and a few well-chosen tests beat many low-value ones.
+
+The `0.5-1.5` prior-bug rescue never promotes a TC to Candidate: that rescue is reserved for `1.5-3.0` (SKILL.md Phase 2, "Three outcomes"). A `0.5-1.5` scenario with a prior bug is documented as a Manual TC in the manual regression suite; without a prior bug it is Deferred.
 
 ### Component value bonus (reusability)
 
@@ -493,9 +495,12 @@ Every Candidate and Manual TC carries one ROI comment, written when its verdict 
 
 ```
 ROI: F4 x I5 x S4 / (E2 x D2) / 10 = 2.0 (+ prior bug PROJ-7044) -> Candidate
+Band: 1.5-3.0 | In-band: yes
 Reuse: N~2 (estimated from ATP: checkout, refund). Bonus x1.4.
 Verdict signed: <person>, <where>, <YYYY-MM-DD>
 ```
+
+`Band` names the row of the "ROI decision thresholds (strict)" table the score falls in, and `In-band?` is `yes` when the verdict matches what that band and its rule (prior bug, critical flow) allow, `no` when it does not — a Candidate verdict on a `0.5-1.5` score is always `no`, since that band's rescue only reaches Manual. A batch sign-off (§"The sign-only pass") rejects any verdict carrying `In-band: no` back to Prioritize instead of signing it.
 
 `<where>` names something a reader can check, not a bare channel name:
 
