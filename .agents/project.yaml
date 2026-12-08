@@ -202,7 +202,7 @@ testing:
     # false = dedicated sessions by default; pair testing only on explicit request,
     #         after one confirmation. Unattended runs never pair, whatever the value.
     # Read directly by skills (not a {{VAR}} token).
-    pair_mode: null
+    pair_mode: false
 
 # Host harnesses this project uses (ADR-0012), any of: claude, opencode, codex.
 # Every compatibility gate (agents:compat:check, setup:doctor, the installer, `bun run up`)
@@ -277,6 +277,39 @@ environments:
     db_mcp: staging-dhhub # MCP server name for staging DB (e.g. myproject-staging-db)
     api_mcp: staging-openapi # MCP server name for staging API (e.g. myproject-staging-api)
   production:
+
+# Sprint Board (ADR-0019): live local dashboard for a sprint-testing fleet run
+# (cli/sprint-board/README.md). Statuses are WORKFLOW SLUGS from .agents/jira-workflows.json,
+# grouped in buckets; re-run `bun run jira:sync-workflows` + `bun run board:check` after a
+# workflow change. Ticket key, env, Jira host and brand name are derived from the blocks above.
+# Read directly by cli/lib/sprint-source/config.ts (not a {{VAR}} source).
+board:
+  source: auto # follows testing.tms_cli (bun xray -> jira-xray)
+  jql: 'project = BK AND sprint in openSprints() AND issuetype in (Story, "Tech Story")'
+  timezone: null # IANA zone for the timeline (e.g. America/Santiago); null = UTC
+  statuses:
+    tickets:
+      not_ready: [backlog, estimation, ready_for_dev, shift_left_qa, in_progress, in_review, to_do]
+      in_test: [ready_for_qa, in_test]
+      tested: [qa_approved, ready_for_release, deployed_to_production, completed, fixed, automated]
+      blocked: [blocked]
+      dropped: [aborted]
+    bugs:
+      open: [open, in_progress, in_review, deferred]
+      fixed: [ready_for_qa]
+      resolved: [closed]
+      discarded: [cannot_reproduce, enhancement, aborted, duplicated, rejected]
+    # Xray run statuses as this instance names them ("TO DO" with a space, not the stock TODO).
+    tests:
+      PASSED: [PASSED]
+      FAILED: [FAILED]
+      NOT RUN: [TO DO, TODO, EXECUTING, ABORTED]
+      BLOCKED: [BLOCKED]
+      DEFERRED: []
+  people:
+    - { name: Benjamin Segovia, role: qa, language: es }
+  evidence:
+    allowed_hosts: [claude.ai]
     web_url: null # TODO: Frontend URL for production env (e.g. https://myproject.com)
     api_url: null # TODO: API base URL for production env (e.g. https://api.myproject.com)
     db_mcp: null # TODO: MCP server name for production DB (e.g. myproject-production-db)
