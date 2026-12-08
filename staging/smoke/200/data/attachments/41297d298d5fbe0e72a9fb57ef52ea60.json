@@ -1,0 +1,24 @@
+{
+  "user": {
+    "id": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "email": "bunkai-staging-qa3@olkacoraug.resend.app"
+  },
+  "session": {
+    "access_token": "[redacted]",
+    "refresh_token": "[redacted]",
+    "expires_at": 1796777415,
+    "token_type": "[redacted]"
+  },
+  "pat": {
+    "token": "[redacted]",
+    "id": "3b2fe24a-1e55-49b6-b531-e33b3e454066",
+    "name": "cli-signin",
+    "scopes": [
+      "atc:read",
+      "atc:write",
+      "run:execute"
+    ],
+    "expires_at": null
+  },
+  "warning": "Store the PAT token now — it cannot be retrieved later."
+}

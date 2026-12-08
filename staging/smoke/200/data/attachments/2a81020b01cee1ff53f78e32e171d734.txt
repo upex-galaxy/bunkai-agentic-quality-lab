@@ -1,0 +1,5 @@
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/8fc69b40-466d-4f23-b638-7d9adba81846/projects
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/8fc69b40-466d-4f23-b638-7d9adba81846/projects
+✅ [BK-607] showsDescriptionWhenPresentOmitsWhenAbsent - PASS (31ms)
+✅ [BK-607] showsDescriptionWhenPresentOmitsWhenAbsent - PASS (23ms)
