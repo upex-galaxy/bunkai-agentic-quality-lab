@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-08T20:46:27.868Z",
+  "generatedAt": "2026-12-08T22:42:32.806Z",
   "components": {
     "api": [
       {
@@ -121,6 +121,18 @@
       }
     ],
     "ui": [
+      {
+        "name": "AtcLibraryPage",
+        "file": "AtcLibraryPage.ts",
+        "relativePath": "tests/components/ui/AtcLibraryPage.ts",
+        "atcs": [
+          {
+            "id": "BK-1443",
+            "method": "expectAnonymousRedirectToLogin",
+            "line": 6
+          }
+        ]
+      },
       {
         "name": "HomePage",
         "file": "HomePage.ts",
@@ -344,10 +356,10 @@
   },
   "steps": [],
   "summary": {
-    "totalComponents": 13,
-    "totalATCs": 50,
+    "totalComponents": 14,
+    "totalATCs": 51,
     "apiComponents": 8,
-    "uiComponents": 5,
+    "uiComponents": 6,
     "stepsModules": 0
   }
 }
