@@ -16,6 +16,7 @@
 
 import type { TestContextOptions } from '@TestContext';
 
+import { AtcLibraryPage } from '@ui/AtcLibraryPage';
 import { HomePage } from '@ui/HomePage';
 import { LoginPage } from '@ui/LoginPage';
 import { ProjectsPage } from '@ui/ProjectsPage';
@@ -43,6 +44,8 @@ export class UiFixture extends UiBase {
   /** Home page component - BK-258 Open bugs card */
   readonly home: HomePage;
 
+  readonly atcLibrary: AtcLibraryPage;
+
   constructor(options: TestContextOptions) {
     super(options);
 
@@ -52,5 +55,6 @@ export class UiFixture extends UiBase {
     this.snapshot = new SnapshotDocumentPage(options);
     this.projects = new ProjectsPage(options);
     this.home = new HomePage(options);
+    this.atcLibrary = new AtcLibraryPage(options);
   }
 }

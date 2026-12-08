@@ -76,6 +76,8 @@
 import type { VolatileKind } from './lib/volatile-facts.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { isBoilerplateOnlyPath } from '../cli/lib/boilerplate-only.ts';
+import { matchesAny, readChecks, unmatchedGlobs } from '../cli/lib/check-scope.ts';
 import { isProjectLocalSkillPath } from '../cli/lib/updater-core.ts';
 import { contractsEnforced, scanContracts } from './lib/doc-contracts.ts';
 import { listSections, projectSkillRows, SKILL_ROUTER_HEADING, skillRouterSource, skillTableRows } from './lib/instructions.ts';
@@ -455,8 +457,40 @@ export function lintContracts(root: string): DocFinding[] {
   return scanContracts(root).findings.map(f => ({ file: f.file, line: f.line, kind: 'contract' as const, target: f.detail }));
 }
 
-export function lintDocs(root: string): { files: number, findings: DocFinding[] } {
-  const files = collectDocFiles(root);
+/** A recorded boilerplate ADR (`ADR-<digits>-<slug>.md`); the digit keeps `ADR-NNNN-template.md` out. */
+export function isBoilerplateAdr(repoRelative: string): boolean {
+  return /^\.context\/ADR\/ADR-\d+-/.test(repoRelative);
+}
+
+export interface DocScope {
+  files: string[]
+  outOfScope: number
+  errors: string[]
+}
+
+/**
+ * `checks.docs_check` applied to the doc pages (`collectDocFiles`) only: the
+ * link-only markdown, the roster, the contracts and the `bun run` check of
+ * `AGENTS.md` and the instruction sections are never scoped, and an
+ * out-of-scope page still counts as a link target.
+ */
+export function scopeDocFiles(root: string, all: string[]): DocScope {
+  const checks = readChecks(root);
+  const { docsInclude: include, docsExclude: exclude } = checks.config;
+  if (include.length === 0 && exclude.length === 0) { return { files: all, outOfScope: 0, errors: checks.errors.docsCheck }; }
+  const rels = all.map(file => relativePosix(root, file));
+  const errors = [
+    ...checks.errors.docsCheck,
+    ...unmatchedGlobs(include, rels).map(glob => `checks.docs_check.include: ${glob} matches no scanned page (a folder needs /**)`),
+    ...unmatchedGlobs(exclude, rels).map(glob => `checks.docs_check.exclude: ${glob} matches no scanned page (a folder needs /**)`),
+  ];
+  const files = all.filter((_file, index) => (include.length === 0 || matchesAny(include, rels[index])) && !matchesAny(exclude, rels[index]));
+  return { files, outOfScope: all.length - files.length, errors };
+}
+
+export function lintDocs(root: string): { files: number, findings: DocFinding[], outOfScope: number, scopeErrors: string[] } {
+  const scope = scopeDocFiles(root, collectDocFiles(root));
+  const files = scope.files;
   const linkOnly = collectLinkOnlyFiles(root, files);
   const raw = [...files.flatMap(file => lintDocFile(root, file)), ...linkOnly.flatMap(file => lintDocFile(root, file, { linksOnly: true }))];
   const isRef = (f: DocFinding): boolean => f.kind === 'link' || f.kind === 'path';
@@ -465,19 +499,31 @@ export function lintDocs(root: string): { files: number, findings: DocFinding[] 
     ? stripSuffix(f.target).replace(/:\d+(?:-\d+)?$/, '')
     : relativePosix(root, resolve(root, dirname(f.file), decodeURIComponent(stripSuffix(f.target))));
   const ignored = gitIgnored(root, [...new Set(refs.map(resolvedOf))]);
-  const findings = raw.filter(f => !isRef(f) || !ignored.has(resolvedOf(f)));
+  // Outside the boilerplate's checkout the recorded ADRs are pruned by the
+  // scaffolder while `.context/ADR/README.md` and the docs still link them: a
+  // link to one is not dead there, it is upstream history the project never got.
+  // Left in, every push of a scaffolded project was refused by its own hook.
+  //
+  // Same for the boilerplate's own tests, fixtures and maintainer scripts
+  // (`isBoilerplateOnlyPath`): they never reach a project, and a page the
+  // project kept from an earlier release (`INSTALLER.md` is not synced) may
+  // still cite one.
+  const prunedAdrs = !contractsEnforced(root);
+  const neverShipped = (rel: string): boolean => prunedAdrs && (isBoilerplateAdr(rel) || isBoilerplateOnlyPath(rel));
+  const findings = raw.filter(f => !isRef(f) || !(ignored.has(resolvedOf(f)) || neverShipped(resolvedOf(f))));
   const agentsFile = join(root, 'AGENTS.md');
   const instructionFiles = listSections(root).map(s => join(root, s.rel));
   findings.push(...lintRoster(root));
   findings.push(...lintScripts(root, [...(existsSync(agentsFile) ? [agentsFile] : []), ...instructionFiles, ...files]));
   findings.push(...lintContracts(root));
-  return { files: files.length + linkOnly.length, findings };
+  return { files: files.length + linkOnly.length, findings, outOfScope: scope.outOfScope, scopeErrors: scope.errors };
 }
 
 if (import.meta.main) {
   const root = process.cwd();
   if (!statSync(root).isDirectory()) { process.exit(2); }
-  const { files, findings } = lintDocs(root);
+  const { files, findings, outOfScope, scopeErrors } = lintDocs(root);
+  const scoped = outOfScope > 0 ? `, ${outOfScope} out of scope (checks.docs_check)` : '';
   const label = (f: DocFinding): string => {
     switch (f.kind) {
       case 'link': return 'dead link';
@@ -498,12 +544,15 @@ if (import.meta.main) {
   for (const f of warnings) {
     console.warn(`  ! ${f.file}:${f.line}  ${label(f)}  ${f.target} ${note(f)}`);
   }
-  if (errors.length === 0) {
+  if (errors.length === 0 && scopeErrors.length === 0) {
     const tail = warnings.length > 0 ? `, ${warnings.length} warning(s)` : '';
-    console.log(`✓ docs:check passed (${files} files, no dead links or paths${tail})`);
+    console.log(`✓ docs:check passed (${files} files, no dead links or paths${tail}${scoped})`);
     process.exit(0);
   }
-  console.error(`✗ docs:check found ${errors.length} problem(s) in ${files} files:\n`);
+  console.error(`✗ docs:check found ${errors.length + scopeErrors.length} problem(s) in ${files} files${scoped}:\n`);
+  for (const message of scopeErrors) {
+    console.error(`  .agents/project.yaml  checks config  ${message}`);
+  }
   for (const f of errors) {
     console.error(`  ${f.file}:${f.line}  ${label(f)}  ${f.target}`);
   }

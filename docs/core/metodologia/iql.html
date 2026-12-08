@@ -436,7 +436,8 @@
             <tr>
               <td>El histórico de cinco corridas para declarar FLAKY</td>
               <td>
-                La falla se reproduce a mano y el reporte la registra como INSUFFICIENT HISTORY.
+                La falla se reproduce a mano y el reporte la registra como INSUFFICIENT HISTORY;
+                para el veredicto sigue contando como REGRESSION.
               </td>
               <td>Una regresión real puede archivarse como flaky.</td>
             </tr>
@@ -447,8 +448,9 @@
         <span class="callout-title">Nunca se colapsa</span>
         <p>
           El ATR con su Test Environment declarado. El acuerdo humano explícito antes de filear cada
-          bug. La aprobación del plan de automatización antes de escribir código. La aprobación
-          humana del merge.
+          bug. La aprobación del plan de automatización antes de escribir código. La firma humana
+          del merge allí donde <code>git_strategy.policy.merge_mode</code> la reserva: la aprobación
+          con <code>human-approves</code>, el merge mismo con <code>manual</code>.
         </p>
       </div>
 
@@ -496,6 +498,14 @@
               <td>L2</td>
               <td><code>sprint-testing</code></td>
               <td>3 (ejecución)</td>
+            </tr>
+            <tr>
+              <td><strong>Execution</strong> sin ticket</td>
+              <td>Dentro o fuera del sprint</td>
+              <td>Early-Game</td>
+              <td>L2</td>
+              <td><code>exploratory-testing</code></td>
+              <td>3 (ejecución por alcance, sin ticket; agregado del repo)</td>
             </tr>
             <tr>
               <td><strong>Reporting</strong></td>
@@ -562,8 +572,9 @@
                 Test-Design Checklist. No crea ninguna entidad en el TMS.
               </td>
               <td>
-                El lote de historias y el resumen por historia. Contesta los gaps. La historia nunca
-                pasa de <code>Estimation</code>.
+                El lote de historias y el resumen por historia. Contesta los gaps. La historia sale
+                en
+                <code>Ready For Dev</code> con el AI Effort asignado.
               </td>
               <td>2</td>
               <td>No hace falta</td>
@@ -575,7 +586,10 @@
                 modalidad, decide por triage, veto y risk-score qué superficies UI/API/DB entran, y
                 crea o encuentra el STP y el FTP.
               </td>
-              <td>La explicación de la historia: el agente explica qué entendió y espera el OK.</td>
+              <td>
+                Nada en este stage: el agente explica qué entendió, lo reporta con lo que decidió y
+                sigue.
+              </td>
               <td>2</td>
               <td>No hace falta</td>
             </tr>
@@ -622,8 +636,10 @@
                 <code>/git-flow-master</code>, que abre el pull request.
               </td>
               <td>
-                El plan antes de la primera línea de código, el merge, y la decisión de seguir o
-                parar al tercer intento fallido.
+                El plan antes de la primera línea de código, el merge solo cuando
+                <code>git_strategy.policy.merge_mode</code> se lo deja a una persona (la aprobación
+                con <code>human-approves</code>, el merge mismo con <code>manual</code>), y la
+                decisión de seguir o parar al tercer intento fallido.
               </td>
               <td>2 → 3 dentro del plan aprobado</td>
               <td>Obligatorio (<code>pr-review-lead</code> o <code>judgment-day</code>)</td>
@@ -880,8 +896,8 @@
               <td><strong>SDC</strong></td>
               <td>Story Development Cycle</td>
               <td>
-                El workflow de la User Story. Shift-Left vive entre Backlog y Estimation; Execution
-                y Reporting, entre In Test y QA Approved.
+                El workflow de la User Story. Shift-Left vive entre Backlog y Ready For Dev;
+                Execution y Reporting, entre In Test y QA Approved.
               </td>
               <td>Workflow real de Jira</td>
             </tr>

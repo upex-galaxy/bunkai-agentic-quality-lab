@@ -80,7 +80,11 @@ export default defineConfig({
 
   use: {
     baseURL,
-    trace: env.isCI ? 'retain-on-failure' : 'on-first-retry',
+    // `retain-on-failure` on BOTH sides, deliberately. `on-first-retry` was the
+    // local value, and `retries: 0` above means there is never a first retry —
+    // so a local failure produced no trace at all, which is the one artifact
+    // you need for the failure you just got.
+    trace: 'retain-on-failure',
     screenshot: config.reporting.screenshotOnFailure ? 'only-on-failure' : 'off',
     video: env.isCI && config.reporting.videoOnFailure ? 'retain-on-failure' : 'off',
     headless: env.isCI || config.browser.headless,
@@ -107,17 +111,21 @@ export default defineConfig({
     // ============================================
     // Auth Setup Projects - Run after global-setup
     // ============================================
+    // `trace: 'off'` wherever a credential is typed: a trace holds it, and the published report
+    // carries the trace. A spec that types one declares `test.use({ trace: 'off' })` itself.
     {
       name: 'ui-setup',
       testMatch: /ui-auth\.setup\.ts/,
       testDir: './tests/setup',
       dependencies: ['global-setup'],
+      use: { trace: 'off' },
     },
     {
       name: 'api-setup',
       testMatch: /api-auth\.setup\.ts/,
       testDir: './tests/setup',
       dependencies: ['global-setup'],
+      use: { trace: 'off' },
     },
 
     // ============================================
@@ -217,7 +225,7 @@ export default defineConfig({
 
     // ============================================
     // Sandbox - Isolated tests without dependencies (for debugging/experiments)
-    // Usage: bun playwright test --project=sandbox
+    // Usage: bunx --bun playwright test --project=sandbox
     // ============================================
     {
       name: 'sandbox',

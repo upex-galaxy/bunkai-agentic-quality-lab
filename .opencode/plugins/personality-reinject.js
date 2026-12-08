@@ -1,4 +1,4 @@
-import { agentContextLines, rearmRoutes, routeLines } from '../../.agents/hooks/personality-reinject.mjs';
+import { agentContextLines, rearmRoutes, routeLines, sessionLaunched } from '../../.agents/hooks/personality-reinject.mjs';
 
 // OpenCode has no command hook: the plugin imports the shared emitter and
 // pushes the same lines (`AGENT IDENTITY:`, `ORCA:` when the
@@ -15,21 +15,35 @@ import { agentContextLines, rearmRoutes, routeLines } from '../../.agents/hooks/
 // when V1 support ends. `bun run agents:compat:check` fails when either
 // entrypoint goes missing.
 //
-// `ROUTE:` lines (instruction router) need the prompt text. OpenCode 1 hands
-// it to `chat.message`: the plugin classifies it there with the same
+// `ROUTE:` lines (instruction router) need the prompt text. Each generation
+// hands it to one hook: `chat.message` on OpenCode 1, the session `prompt`
+// hook on OpenCode 2 (`{ sessionID, messageID, prompt: { text, files } }`,
+// measured on 2.3.2). The plugin classifies it there with the same
 // `routeLines` the command hook uses and pushes the result through the system
-// transform for the rest of that turn; `experimental.session.compacting`
-// re-arms the routes. OpenCode 2 exposes no hook that carries the prompt, so
-// it is ROUTER-ONLY: the model follows the router table of AGENTS.md and its
-// LOAD PROTOCOL, with no `ROUTE:` cue. Re-verify when OpenCode 2 ships a
-// per-message hook.
+// hook for the rest of that turn. Compaction re-arms the routes:
+// `experimental.session.compacting` on OpenCode 1, the session `compaction`
+// hook on OpenCode 2 (it runs on the compaction request, next to the
+// `session.compaction.started` / `ended` events).
+//
+// The `ORCA:` line follows the session's role, and the role comes from the
+// prompt too: a prompt carrying the fleet token (`/<skill> <label> fleet
+// worker`) marks the session launched. The prompt hook records it with the
+// emitter's `sessionLaunched` (same session record as the routes, so a
+// compaction keeps it) and the system hook then pushes the launched variant.
+//
+// The checkout is the plugin's, never the server's working directory: one
+// OpenCode service serves every project, and its `process.cwd()` is wherever
+// it started. OpenCode 1 hands it as `ctx.worktree`, OpenCode 2 as
+// `ctx.location` (`project.directory` is the checkout root, `directory` the
+// folder the session opened). The identity line and the route state both
+// resolve from it.
 //
 // Plain object on purpose (no `Plugin.define` import): this repo does not
 // depend on the plugin SDK, and the loader reads the shape, not the helper.
 // See https://opencode.ai/v2/docs/build/plugins/migrate-v1.
 
-function linesFor(sessionId) {
-  return agentContextLines({ harness: 'opencode', sessionId: sessionId ?? '' });
+function linesFor(sessionId, repoRoot) {
+  return agentContextLines({ harness: 'opencode', sessionId: sessionId ?? '', repoRoot });
 }
 
 /** The text a user message carries: its `text` parts, joined. */
@@ -40,7 +54,13 @@ function promptOf(parts) {
     .join('\n');
 }
 
-/** OpenCode 1: the `ROUTE:` lines of the latest prompt, per session. */
+/** OpenCode 2: the checkout root of `ctx.location`, else the session folder. */
+function checkoutOfLocation(location) {
+  const root = location?.project?.directory || location?.directory;
+  return typeof root === 'string' && root ? root : undefined;
+}
+
+/** The `ROUTE:` lines of the latest prompt, per session. */
 const pendingRoutes = new Map();
 
 export default {
@@ -48,8 +68,20 @@ export default {
 
   // OpenCode 2.
   async setup(ctx) {
+    const repoRoot = checkoutOfLocation(ctx?.location);
+    await ctx.session.hook('prompt', (event) => {
+      const sessionId = event?.sessionID ?? '';
+      const prompt = typeof event?.prompt?.text === 'string' ? event.prompt.text : '';
+      // The role first: `routeLines` rewrites the same record and keeps `launched`.
+      sessionLaunched({ prompt, sessionId, repoRoot });
+      pendingRoutes.set(sessionId, routeLines({ prompt, sessionId, repoRoot }));
+    });
+    await ctx.session.hook('compaction', (event) => {
+      rearmRoutes({ sessionId: event?.sessionID ?? '', repoRoot });
+    });
     await ctx.session.hook('context', (event) => {
-      for (const text of linesFor(event?.sessionID)) {
+      const lines = [...linesFor(event?.sessionID, repoRoot), ...(pendingRoutes.get(event?.sessionID ?? '') ?? [])];
+      for (const text of lines) {
         if (!event.system.some(part => part?.text === text)) {
           event.system.push({ type: 'text', text });
         }
@@ -64,13 +96,16 @@ export default {
     return {
       'chat.message': async (input, output) => {
         const sessionId = input?.sessionID ?? '';
-        pendingRoutes.set(sessionId, routeLines({ prompt: promptOf(output?.parts), sessionId, repoRoot }));
+        const prompt = promptOf(output?.parts);
+        // The role first: `routeLines` rewrites the same record and keeps `launched`.
+        sessionLaunched({ prompt, sessionId, repoRoot });
+        pendingRoutes.set(sessionId, routeLines({ prompt, sessionId, repoRoot }));
       },
       'experimental.session.compacting': async (input) => {
         rearmRoutes({ sessionId: input?.sessionID ?? '', repoRoot });
       },
       'experimental.chat.system.transform': async (input, output) => {
-        const lines = [...linesFor(input?.sessionID), ...(pendingRoutes.get(input?.sessionID ?? '') ?? [])];
+        const lines = [...linesFor(input?.sessionID, repoRoot), ...(pendingRoutes.get(input?.sessionID ?? '') ?? [])];
         for (const line of lines) {
           if (!output.system.includes(line)) {
             output.system.push(line);

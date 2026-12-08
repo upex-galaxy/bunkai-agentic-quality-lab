@@ -1,16 +1,16 @@
 /**
- * @fileoverview Hook and MCP contracts shared by the three harnesses.
+ * @fileoverview Hook and MCP contracts shared by every harness (`HARNESSES`).
  *
  * The personality hook has ONE emitter (`.agents/hooks/personality-reinject.mjs`)
- * and three adapters (`.claude/settings.json`, `.codex/hooks.json`,
- * `.opencode/plugins/personality-reinject.js`). The MCP inventory has ONE
- * meaning and three spellings (`.mcp.json`, `opencode.jsonc`,
- * `.codex/config.toml`). This module pins both contracts so a drift in any of
+ * and one adapter per harness (`.claude/settings.json`, `.codex/hooks.json`,
+ * `.opencode/plugins/personality-reinject.js`, `.pi/extensions/agentic-qa.js`).
+ * The MCP inventory has ONE meaning and one spelling per host (`.mcp.json`,
+ * `opencode.jsonc`, `.codex/config.toml`, `.pi/mcp.json`). This module pins both contracts so a drift in any of
  * the six files fails `bun run agents:compat:check` instead of surfacing as a
  * harness that silently lost a server or a hook.
  *
  * The MCP server SET is project-declared: whatever `.mcp.json` lists is what
- * the other two hosts must list (see PARITY RULE). Only the per-host SHAPE of
+ * the other hosts must list (see PARITY RULE). Only the per-host SHAPE of
  * the servers this boilerplate ships is pinned here (`KNOWN_MCP_IDS`), so a
  * downstream project that keeps a server upstream dropped, or adds `supabase`,
  * still passes. Remote servers whose only project-side content was an API key
@@ -19,8 +19,8 @@
  * declares one gets the generic cross-host check, nothing stricter.
  *
  * Every contract binds only the harnesses the project uses
- * (`declaredHarnesses`, ADR-0012): a project on one harness deletes the other
- * two's files, and the boilerplate itself always checks all three.
+ * (`declaredHarnesses`, ADR-0012): a project on one harness deletes the others'
+ * files, and the boilerplate itself always checks every harness.
  *
  * Import-closed: only Node builtins and `cli/lib` siblings (see the header of
  * `agent-compatibility.ts` for why `cli/` must never import a sibling
@@ -29,10 +29,12 @@
 
 import type { Harness } from './harness-selection.ts';
 import { existsSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { isSchemaOwner } from './agents-schema.ts';
-import { canonicalMcpHarness, declaredHarnesses } from './harness-selection.ts';
+import { readChecks } from './check-scope.ts';
+
+import { canonicalMcpHarness, declaredHarnesses, HARNESSES } from './harness-selection.ts';
+import { isSecretKey, looksLikeSecret, readSecretValues, redactAll, REDACTED, redactParseError, redactSecretText, redactValue } from './ui/redaction.ts';
 
 /**
  * Servers whose per-host shape this boilerplate pins (`EXPECTED_MCP`). The
@@ -49,7 +51,7 @@ export const KNOWN_MCP_IDS = [
 
 /**
  * The emitter carries three payloads per prompt (forensic identity line, conditional Orca line, at most one setup warning), so the
- * contract pins the exports the three adapters rely on plus the markers a
+ * contract pins the exports the adapters rely on plus the markers a
  * consumer greps for. A drift here is a harness that silently lost its
  * identity line: `git-flow-master` would then write `Session: unknown` into
  * every commit trailer instead of failing.
@@ -69,7 +71,7 @@ export const CODEX_HOOK_COMMAND_WINDOWS = 'powershell.exe -NoProfile -Command "$
 
 /**
  * The `.env` loader every MCP stdio server that needs `.env` values launches
- * through, on all three hosts:
+ * through, on every host:
  *
  *   bunx -p varlock@<pin> varlock run --no-redact-stdout --inject vars --filter A,B -- <server>
  *
@@ -109,8 +111,8 @@ export const CODEX_HOOK_COMMAND_WINDOWS = 'powershell.exe -NoProfile -Command "$
  * needs it: `bunx varlock load --agent` shows which, redacted.
  */
 // LINT.IfChange(mcp-env-loader)
-export const MCP_ENV_LOADER_COMMAND = 'bunx';
-export const MCP_ENV_LOADER_HEAD = ['-p', 'varlock@1.20.0', 'varlock', 'run', '--no-redact-stdout', '--inject', 'vars', '--filter'] as const;
+export const MCP_ENV_LOADER_COMMAND = 'bun';
+export const MCP_ENV_LOADER_HEAD = ['x', '-p', 'varlock@1.20.0', 'varlock', 'run', '--no-redact-stdout', '--inject', 'vars', '--filter'] as const;
 
 /** The full loader prefix for a server that needs `names`: head, the comma-joined filter, `--`. */
 export function mcpEnvLoaderArgs(names: readonly string[]): string[] {
@@ -164,7 +166,7 @@ export function unwrapEnvLoader(command: string, args: readonly string[]): Unwra
 }
 
 export type KnownMcpId = (typeof KNOWN_MCP_IDS)[number];
-export type McpHost = 'claude' | 'opencode' | 'codex';
+export type McpHost = 'claude' | 'opencode' | 'codex' | 'pi';
 type Transport = 'stdio' | 'http';
 
 /**
@@ -198,6 +200,8 @@ export interface NormalizedMcpServer {
    * loader's `--filter`. `dependsOn` is the union of both.
    */
   hostRefs?: string[]
+  /** Pi only: an `env` or `headers` value is a `!command`, which Pi runs in a shell. */
+  commandValue?: boolean
   /** Codex only: `startup_timeout_sec`; absent means Codex's default. */
   startupTimeoutSec?: number
 }
@@ -213,7 +217,7 @@ interface JsonObject {
  * declares. `opencode.jsonc` and `.codex/config.toml` must declare exactly that
  * set (a server missing from one host, or present in one host only, is an
  * error naming the server and the host), and for every declared server the
- * three hosts must agree on `dependsOn` and `literalEnv` (what the server needs
+ * hosts in use must agree on `dependsOn` and `literalEnv` (what the server needs
  * from `.env`, what it is told to do). That generic check applies to every
  * server, known to this boilerplate or not.
  *
@@ -227,7 +231,7 @@ interface JsonObject {
  * check.
  *
  * Whatever the spelling, the `.env` names each server depends on are identical
- * across the three hosts. That is what the cross-host check enforces.
+ * across the hosts. That is what the cross-host check enforces.
  */
 function ref(name: string): string {
   return `\${${name}}`;
@@ -260,11 +264,11 @@ const server = canonical;
 
 const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
   // No `.env` dependency, so no loader: wrapping it would only add a hop.
-  'context7': server({ transport: 'stdio', command: 'bunx', args: ['-y', '@upstash/context7-mcp@4.0.3'] }),
+  'context7': server({ transport: 'stdio', command: 'bun', args: ['x', '-y', '@upstash/context7-mcp@4.0.3'] }),
   'slack-aurora': server({
     transport: 'stdio',
-    command: 'bunx',
-    args: ['-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
+    command: 'bun',
+    args: ['x', '-y', 'slack-mcp-server@latest', '--transport', 'stdio'],
     // The server reads these two names itself and `.env` is the only place
     // they live: the reaction allowlist is a list of workspace channel ids,
     // never a committed value.
@@ -274,8 +278,8 @@ const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
   }),
   'dbhub': server({
     transport: 'stdio',
-    command: 'bunx',
-    args: ['-y', '@bytebase/dbhub@1.2.1', '--config', 'dbhub.toml'],
+    command: 'bun',
+    args: ['x', '-y', '@bytebase/dbhub@2.1.0', '--config', 'dbhub.toml'],
     // `dbhub.toml` interpolates these from the environment the server is
     // LAUNCHED with, and dbhub substitutes the literal `${DBHUB_HOST}` when a
     // variable is absent instead of failing at startup: the loader's filter is
@@ -285,8 +289,8 @@ const EVERY_HOST: Record<KnownMcpId, NormalizedMcpServer> = {
   }),
   'openapi': server({
     transport: 'stdio',
-    command: 'bunx',
-    args: ['-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
+    command: 'bun',
+    args: ['x', '-y', '@ivotoby/openapi-mcp-server@1.16.1', '--tools', 'dynamic'],
     envLoader: true,
     dependsOn: ['API_BASE_URL', 'OPENAPI_SPEC_PATH'],
   }),
@@ -307,6 +311,7 @@ export const EXPECTED_MCP: Record<McpHost, Record<KnownMcpId, NormalizedMcpServe
   claude: EVERY_HOST,
   opencode: EVERY_HOST,
   codex: CODEX_SHAPE,
+  pi: EVERY_HOST,
 };
 
 function object(value: unknown, label: string): JsonObject {
@@ -431,7 +436,7 @@ export function stripTrailingCommas(source: string): string {
  * exactly as `{env:DBHUB_HOST}` does; only the delivery route differs (the
  * retired `harness:env` emitter wrote those files from `.env`; a downstream
  * config may still carry the form until it moves to the loader). This checker exists
- * to assert SEMANTIC parity across the three hosts, so reading the file form as
+ * to assert SEMANTIC parity across the hosts, so reading the file form as
  * an opaque literal reported the hosts as disagreeing when they agree. Teaching
  * the normalizer this form is not loosening the contract, it is correcting a
  * blind spot the contract always had, which only surfaced once something finally
@@ -491,10 +496,15 @@ function sorted(names: Iterable<string>): string[] {
   return [...new Set(names)].sort();
 }
 
-function normalizeClaude(root: JsonObject): NormalizedMcpConfig {
-  const servers = object(root.mcpServers, '.mcp.json mcpServers');
+/**
+ * Claude Code's `mcpServers` shape, which Pi reads too. Pi's own keys
+ * (`exposure`, `toolExposure`, `description`) change how a tool reaches the
+ * model, never which server runs, so they are not part of the comparison.
+ */
+function normalizeMcpServers(root: JsonObject, file: string): NormalizedMcpConfig {
+  const servers = object(root.mcpServers, `${file} mcpServers`);
   return Object.fromEntries(Object.entries(servers).map(([id, raw]) => {
-    const label = `.mcp.json ${id}`;
+    const label = `${file} ${id}`;
     const server = object(raw, label);
     const transport: Transport = server.type === 'http' || typeof server.url === 'string' ? 'http' : 'stdio';
     const env = server.env === undefined ? undefined : object(server.env, `${label}.env`);
@@ -621,18 +631,33 @@ function sameServer(actual: NormalizedMcpServer, expected: NormalizedMcpServer):
   return JSON.stringify(canonical(actual)) === JSON.stringify(canonical(expected));
 }
 
-function describeServer(server: NormalizedMcpServer): string {
-  return JSON.stringify(canonical(server));
+function maskedArgs(args: string[] | undefined, pinned: string[] | undefined): string[] | undefined {
+  return args?.map((arg, i) => {
+    if (pinned?.[i] === arg) { return arg; }
+    const flag = args[i - 1];
+    return flag !== undefined && /^--?[a-z]/i.test(flag) && isSecretKey(flag) ? REDACTED : redactSecretText(arg);
+  });
+}
+
+function describeServer(server: NormalizedMcpServer, pinned?: NormalizedMcpServer): string {
+  const literalEnv = Object.fromEntries(Object.entries(server.literalEnv).map(([key, value]) => [key, pinned?.literalEnv[key] === value ? value : redactValue(key, value)]));
+  const url = server.url === undefined ? undefined : redactSecretText(server.url);
+  return JSON.stringify(canonical({ ...server, literalEnv, args: maskedArgs(server.args, pinned?.args), url }));
 }
 
 function describeContract(server: NormalizedMcpServer): string {
-  return JSON.stringify({ dependsOn: server.dependsOn, literalEnv: server.literalEnv });
+  return redactSecretText(JSON.stringify({ dependsOn: server.dependsOn, literalEnv: server.literalEnv }), { envKeys: true });
+}
+
+function literalValuesDiffer(a: NormalizedMcpServer, b: NormalizedMcpServer): string[] {
+  return Object.keys(a.literalEnv).filter(key => key in b.literalEnv && a.literalEnv[key] !== b.literalEnv[key]).sort();
 }
 
 const MCP_CONFIG_FILE: Record<McpHost, string> = {
   claude: '.mcp.json',
   opencode: 'opencode.jsonc',
   codex: '.codex/config.toml',
+  pi: '.pi/mcp.json',
 };
 
 function isKnownMcpId(id: string): id is KnownMcpId {
@@ -667,7 +692,7 @@ export interface McpParityOptions {
    * server that needs `.env` values but skips the loader, a host-side
    * reference beside the loader, a missing Codex startup budget) is an ERROR:
    * the boilerplate ships the fix, so its own copy must carry it. Downstream it
-   * is a WARNING that names the file and what to change: the three MCP configs
+   * is a WARNING that names the file and what to change: the MCP configs
    * are bootstrap-only or protected, so a project scaffolded before the loader
    * existed cannot receive it from a sync, and a red gate it cannot clear by
    * syncing is how a team learns `--no-verify`. Defaults to reading
@@ -726,31 +751,316 @@ export function validateMcpParity(root = process.cwd(), options: McpParityOption
   return validateMcpParityFindings(root, options).errors;
 }
 
+/** Pi runs a whole `env` or `headers` value that starts with `!`; a committed file must not. */
+function markCommandValues(root: JsonObject, config: NormalizedMcpConfig): NormalizedMcpConfig {
+  const servers = object(root.mcpServers, `${MCP_CONFIG_FILE.pi} mcpServers`);
+  return Object.fromEntries(Object.entries(config).map(([id, normalized]) => {
+    const raw = servers[id] as JsonObject;
+    const values = [raw.env, raw.headers].flatMap(group => typeof group === 'object' && group !== null ? Object.values(group) : []);
+    return [id, { ...normalized, commandValue: values.some(value => typeof value === 'string' && value.startsWith('!')) }];
+  }));
+}
+
 const NORMALIZE: Record<McpHost, (root: JsonObject) => NormalizedMcpConfig> = {
-  claude: normalizeClaude,
+  claude: root => normalizeMcpServers(root, MCP_CONFIG_FILE.claude),
   opencode: normalizeOpenCode,
   codex: normalizeCodex,
+  pi: root => markCommandValues(root, normalizeMcpServers(root, MCP_CONFIG_FILE.pi)),
 };
 const PARSE: Record<McpHost, (path: string) => JsonObject> = {
   claude: parseJson,
   opencode: parseJsonc,
   codex: parseToml,
+  pi: parseJson,
 };
 
 /** One host's MCP config, normalized; null when its file is absent. Throws when it is malformed. */
 export function readHostMcpConfig(root: string, host: McpHost): NormalizedMcpConfig | null {
   const path = join(resolve(root), MCP_CONFIG_FILE[host]);
   if (!existsSync(path)) { return null; }
-  return NORMALIZE[host](PARSE[host](path));
+  try { return NORMALIZE[host](PARSE[host](path)); }
+  catch (error) { throw new Error(redactParseError(error instanceof Error ? error.message : String(error))); }
+}
+
+const RELAY_KEYS = new Set(['command', 'args', 'type', 'enabled', 'exposure', 'toolExposure', 'description']);
+
+type RelayVerdict = { kind: 'relay', disabled: boolean } | { kind: 'direct' } | { kind: 'error', message: string };
+
+/**
+ * A relay entry is exactly `[...prefix, <its own id>]` with nothing else that
+ * could start, configure or feed the server: the launcher starts the canonical
+ * entry with that entry's own values.
+ */
+function relayVerdict(raw: unknown, id: string, prefix: readonly string[]): RelayVerdict {
+  if (typeof raw !== 'object' || raw === null) { return { kind: 'direct' }; }
+  const server = raw as JsonObject;
+  const args = Array.isArray(server.args) ? server.args : [];
+  const argv = [server.command, ...args];
+  if (!prefix.every((part, index) => argv[index] === part)) { return { kind: 'direct' }; }
+  const where = `pi MCP ${id} relay in ${MCP_CONFIG_FILE.pi}`;
+  const shape = `[${[...prefix, id].join(', ')}]`;
+  if (argv.length !== prefix.length + 1 || typeof argv[prefix.length] !== 'string') {
+    return { kind: 'error', message: `${where}: the launch must be exactly ${shape}` };
+  }
+  if (argv[prefix.length] !== id) {
+    return { kind: 'error', message: `${where}: relays ${String(argv[prefix.length])} but is declared as ${id}; the launch must be exactly ${shape}` };
+  }
+  const extra = Object.keys(server).filter(key => !RELAY_KEYS.has(key)).sort();
+  if (extra.length > 0) {
+    return { kind: 'error', message: `${where}: carries ${extra.join(', ')}; a relay entry holds only command and args, because the launcher delivers the canonical entry's own values` };
+  }
+  if (server.type !== undefined && server.type !== 'stdio') {
+    return { kind: 'error', message: `${where}: type must be stdio (the relay is a stdio launcher)` };
+  }
+  if (server.enabled !== undefined && typeof server.enabled !== 'boolean') {
+    return { kind: 'error', message: `${where}: enabled must be true or false` };
+  }
+  return { kind: 'relay', disabled: server.enabled === false };
+}
+
+function git(root: string, args: string[]): { code: number, out: string } {
+  const result = Bun.spawnSync(['git', ...args], { cwd: root, stdout: 'pipe', stderr: 'ignore' });
+  return { code: result.exitCode ?? 1, out: result.stdout.toString() };
+}
+
+function tracked(root: string, path: string): boolean {
+  return git(root, ['ls-files', '--error-unmatch', '--', path]).code === 0;
+}
+
+/** Why the local canonical file is not safely per-machine, or null when a committed `.gitignore` ignores it. */
+function localCanonicalProblem(root: string, file: string): string | null {
+  const why = `checks.mcp_parity.mode is local-only, so ${file} holds literal values`;
+  if (tracked(root, file)) {
+    return `MCP ${file} is tracked by git, but ${why}: untrack it and ignore it in the committed .gitignore`;
+  }
+  const ignored = git(root, ['check-ignore', '-v', '--no-index', '--', file]);
+  const [rule = ''] = ignored.out.split('\t');
+  const [source = '', , pattern = ''] = rule.split(':');
+  if (ignored.code !== 0 || pattern.startsWith('!')) {
+    return `MCP ${file} is not git-ignored, but ${why}: ignore it in the committed .gitignore`;
+  }
+  if (source.startsWith('.git/') || isAbsolute(source) || source.startsWith('~') || !tracked(root, source)) {
+    return `MCP ${file} is ignored by ${source}, a per-machine rule, but ${why}: ignore it in the committed .gitignore so every clone ignores it`;
+  }
+  return null;
+}
+
+function relayLauncherProblem(root: string, prefix: readonly string[]): string | null {
+  const launcher = prefix[prefix.length - 1];
+  const where = `checks.mcp_parity.relay.pi launcher ${launcher}`;
+  if (isAbsolute(launcher) || launcher.split('/').includes('..')) { return `${where}: must be a repo-relative path`; }
+  if (!existsSync(join(root, launcher))) { return `${where}: not found`; }
+  if (!tracked(root, launcher)) { return `${where}: not tracked by git; a relay launcher is reviewed like any committed code`; }
+  return null;
+}
+
+function rawPiServers(root: string): JsonObject {
+  return object(parseJson(join(root, MCP_CONFIG_FILE.pi)).mcpServers, `${MCP_CONFIG_FILE.pi} mcpServers`);
+}
+
+const SERVERS_KEY: Record<McpHost, string> = { claude: 'mcpServers', opencode: 'mcp', codex: 'mcp_servers', pi: 'mcpServers' };
+
+/** A host's raw server table, read leniently: the scan below never adds a parse error. */
+function rawHostServers(root: string, host: McpHost): JsonObject {
+  try {
+    const servers = PARSE[host](join(root, MCP_CONFIG_FILE[host]))[SERVERS_KEY[host]];
+    return typeof servers === 'object' && servers !== null && !Array.isArray(servers) ? servers as JsonObject : {};
+  }
+  catch { return {}; }
+}
+
+const ANY_PLACEHOLDER = /\$\{[A-Za-z_]\w*\}|\{env:[A-Za-z_]\w*\}|\{file:[^}]*\}/g;
+/** Codex keys whose values are variable NAMES, never values. */
+const BY_NAME_KEYS = new Set(['env_vars', 'bearer_token_env_var', 'env_http_headers']);
+/** Secret words that also name plain settings (`X-Auth-Mode: none`, `X-Session-Affinity: sticky`). */
+const SOFT_WORDS = new Set(['AUTH', 'SESSION', 'PASS']);
+const URL_SECRET_PARAMS = new Set(['sig', 'hmac', 'jwt', 'k', 'key', 'apikey']);
+
+function withoutPlaceholders(value: string): string {
+  return value.replace(ANY_PLACEHOLDER, '').trim();
+}
+
+function nameWords(name: string): string[] {
+  return name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+}
+
+/** A value under a secret-named key that is, at least in part, written out instead of referenced. */
+function literalUnderSecretName(name: string, value: string, softSettings: boolean): boolean {
+  const rest = withoutPlaceholders(value);
+  if (rest === '') { return false; }
+  if (rest !== value.trim() && /^[A-Z :._-]{0,16}$/i.test(rest)) { return false; }
+  const soft = nameWords(name).filter(word => isSecretKey(word)).every(word => SOFT_WORDS.has(word));
+  return !(softSettings && soft && /^(?:[a-z]{1,16}|\d{1,6})$/.test(rest));
+}
+
+/** A key name safe to print: a name that itself looks like a token is withheld. */
+function printableName(name: string): string {
+  return name.length > 48 || looksLikeSecret(name) ? '<name withheld>' : name;
+}
+
+/** Quoted, so the redaction net never reads the next word as the value of a secret-named flag. */
+function quotedName(name: string): string {
+  return `\`${printableName(name)}\``;
+}
+
+/** Token-shaped, plus the long lowercase hex runs `looksLikeSecret` leaves alone (a UUID alone is an id, not a token). */
+function tokenLike(value: string): boolean {
+  return looksLikeSecret(value) || /^[0-9a-f]{32,}$/i.test(withoutPlaceholders(value));
+}
+
+/** A header written out: a literal under a secret-named header, or a token-shaped value under any header. */
+function headerHolds(name: string, value: string): boolean {
+  return isSecretKey(name) ? literalUnderSecretName(name, value, true) : tokenLike(value);
+}
+
+const HEADER_FLAGS = new Set(['--header', '--headers', '-H']);
+const PLACEHOLDER_MARK = /zzph(\d+)zz/g;
+
+function decoded(text: string): string {
+  try { return decodeURIComponent(text); }
+  catch { return text; }
+}
+
+function secretParam(name: string, value: string): boolean {
+  if (withoutPlaceholders(value) === '') { return false; }
+  return URL_SECRET_PARAMS.has(name.toLowerCase()) || (isSecretKey(name) && literalUnderSecretName(name, value, true)) || tokenLike(value);
+}
+
+/** Where a URL carries a credential: userinfo, a secret query, fragment or matrix parameter, a token-shaped path segment. */
+function urlSecretPlaces(text: string): string[] {
+  const refs: string[] = [];
+  const marked = text.trim().replace(ANY_PLACEHOLDER, ref => `zzph${refs.push(ref) - 1}zz`);
+  const restore = (part: string): string => part.replace(PLACEHOLDER_MARK, (_, index: string) => refs[Number(index)] ?? '');
+  const source = /^zzph\d+zz(?=[/?#:])/.test(marked) ? `https://${marked}` : marked;
+  if (!/^[a-z][\w+.-]*:\/\//i.test(source)) { return []; }
+  let url: URL;
+  try { url = new URL(source); }
+  catch { return []; }
+  const places: string[] = [];
+  const user = restore(decoded(url.username));
+  if (withoutPlaceholders(restore(decoded(url.password))) !== '' || tokenLike(user)) { places.push('credentials'); }
+  for (const segment of url.pathname.split('/').map(part => restore(decoded(part)))) {
+    const [head, ...params] = segment.split(';');
+    for (const param of params) {
+      const at = param.indexOf('=');
+      if (at > 0 && secretParam(param.slice(0, at), param.slice(at + 1))) { places.push(`parameter ${quotedName(param.slice(0, at))}`); }
+    }
+    if (withoutPlaceholders(head) === head && (/^[0-9a-f]{32,}$/i.test(head) || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(head) || looksLikeSecret(head))) { places.push('path'); }
+  }
+  for (const [name, value] of url.searchParams) {
+    if (secretParam(restore(name), restore(value))) { places.push(`parameter ${quotedName(restore(name))}`); }
+  }
+  for (const [name, value] of new URLSearchParams(url.hash.replace(/^#/, ''))) {
+    if (secretParam(restore(name), restore(value))) { places.push(`fragment parameter ${quotedName(restore(name))}`); }
+  }
+  return [...new Set(places)];
+}
+
+/**
+ * Every place in one committed server entry that holds a credential written
+ * out instead of referenced by name: env (by name or by value), headers
+ * (`headers`, Codex `http_headers`), the url, secret flags in args, and any
+ * other secret-named key (OpenCode `oauth.clientSecret`). Names only, never
+ * values. A Pi `!command` value is a command, reported on its own.
+ */
+function literalSecretPlaces(host: McpHost, raw: unknown): string[] {
+  const places: string[] = [];
+  const add = (place: string): void => { if (!places.includes(place)) { places.push(place); } };
+  const visit = (node: unknown, path: string[]): void => {
+    if (typeof node === 'string') {
+      if (host === 'pi' && node.startsWith('!')) { return; }
+      const [group = '', name = ''] = path;
+      const env = (group === 'env' || group === 'environment') && path.length === 2;
+      const header = (group === 'headers' || group === 'http_headers') && path.length === 2;
+      const label = env ? printableName(name) : header ? `header ${quotedName(name)}` : quotedName(path.join('.'));
+      const key = path[path.length - 1] ?? '';
+      const named = /^\d+$/.test(key) ? '' : key;
+      if (header ? headerHolds(name, node) : (named !== '' && isSecretKey(named) && literalUnderSecretName(named, node, !env)) || looksLikeSecret(node)) { add(label); }
+      for (const part of urlSecretPlaces(node)) { add(group === 'url' && path.length === 1 ? `url ${part}` : `${label} url ${part}`); }
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => {
+        const flag = node[index - 1];
+        const passed = typeof item === 'string' && typeof flag === 'string' && HEADER_FLAGS.has(flag)
+          ? item
+          : typeof item === 'string' ? /^--?headers?=(.+)$/i.exec(item)?.[1] ?? /^-H(.+)$/.exec(item)?.[1] ?? null : null;
+        const colon = passed?.indexOf(':') ?? -1;
+        if (passed !== null && passed !== undefined && colon > 0) {
+          const name = passed.slice(0, colon).trim();
+          if (headerHolds(name, passed.slice(colon + 1).trim())) { add(`argument header ${quotedName(name)}`); }
+          return;
+        }
+        if (typeof item === 'string' && typeof flag === 'string' && /^--?[a-z]/i.test(flag) && !flag.includes('=') && isSecretKey(flag) && !item.startsWith('-') && withoutPlaceholders(item) !== '') {
+          add(`argument ${quotedName(flag)}`);
+          return;
+        }
+        const pair = typeof item === 'string' ? /^(--?[a-z][\w-]*)=(.+)$/i.exec(item) : null;
+        if (pair !== null && isSecretKey(pair[1]) && withoutPlaceholders(pair[2]) !== '') {
+          add(`argument ${quotedName(pair[1])}`);
+          return;
+        }
+        visit(item, [...path, String(index)]);
+      });
+      return;
+    }
+    if (typeof node === 'object' && node !== null) {
+      for (const [key, value] of Object.entries(node)) {
+        if (path.length === 0 && BY_NAME_KEYS.has(key)) { continue; }
+        visit(value, [...path, key]);
+      }
+    }
+  };
+  visit(raw, []);
+  return places;
 }
 
 // LINT.IfChange(mcp-parity)
 export function validateMcpParityFindings(root = process.cwd(), options: McpParityOptions = {}): McpParityFindings {
+  const found = mcpParityFindings(root, options);
+  const values = readSecretValues(resolve(root));
+  return { errors: found.errors.map(e => redactAll(e, values)), warnings: found.warnings.map(w => redactAll(w, values)) };
+}
+
+function mcpParityFindings(root: string, options: McpParityOptions): McpParityFindings {
   const resolvedRoot = resolve(root);
   const errors: string[] = [];
   const warnings: string[] = [];
   const schemaOwner = options.schemaOwner ?? readSchemaOwner(resolvedRoot);
   const hosts = options.harnesses ?? declaredHarnesses(resolvedRoot, { schemaOwner: options.schemaOwner }).harnesses;
+  const canonicalHost = canonicalMcpHarness(hosts);
+  const checks = readChecks(resolvedRoot);
+  if (checks.errors.mcpParity.length > 0) { return { errors: checks.errors.mcpParity, warnings }; }
+  const local = checks.config.mcpParity.mode === 'local-only';
+  const relay = checks.config.mcpParity.relay;
+  const relayHosts = Object.keys(relay);
+  const unrelayed = checks.config.mcpParity.unrelayed;
+  const unrelayedHosts = Object.keys(unrelayed);
+  if (schemaOwner && (local || relayHosts.length > 0 || unrelayedHosts.length > 0)) {
+    return { errors: [`checks.mcp_parity: the boilerplate checks strict parity; keep mode: strict and relay: {}${unrelayedHosts.length > 0 ? ' and unrelayed: {}' : ''}`], warnings };
+  }
+  for (const host of relayHosts) {
+    const problem = host !== 'pi'
+      ? `checks.mcp_parity.relay.${host}: only pi is supported as a relay host`
+      : !hosts.includes('pi')
+          ? 'checks.mcp_parity.relay.pi: pi is not a harness in use'
+          : canonicalHost === 'pi'
+            ? `checks.mcp_parity.relay.pi: pi holds the canonical set (${MCP_CONFIG_FILE.pi}), and a relay points at the canonical set`
+            : relayLauncherProblem(resolvedRoot, relay.pi);
+    if (problem !== null) { errors.push(problem); }
+  }
+  for (const host of unrelayedHosts) {
+    if (!relayHosts.includes(host)) {
+      errors.push(`checks.mcp_parity.unrelayed.${host}: ${host} has no relay (checks.mcp_parity.relay.${host}); the list records only servers a relay host cannot carry, and a host without a relay declares every server itself`);
+    }
+  }
+  if (local) {
+    const problem = localCanonicalProblem(resolvedRoot, MCP_CONFIG_FILE[canonicalHost]);
+    if (problem !== null) { errors.push(problem); }
+  }
+  if (errors.length > 0) { return { errors, warnings }; }
+  const relayPrefix = relayHosts.includes('pi') ? relay.pi : null;
+  let canonicalAbsent = false;
   // Only the harnesses in use are read: a project on one harness has deleted
   // the other two's files on purpose. A declared host whose file is missing or
   // malformed fails here, under the MCP group.
@@ -758,8 +1068,12 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
   for (const host of hosts) {
     try {
       const config = readHostMcpConfig(resolvedRoot, host);
+      if (config === null && local && host === canonicalHost) {
+        canonicalAbsent = true;
+        continue;
+      }
       if (config === null) {
-        const why = schemaOwner ? 'the boilerplate checks all three harnesses' : 'a harness in use; declare `harnesses:` in .agents/project.yaml to drop it';
+        const why = schemaOwner ? 'the boilerplate checks every harness' : 'a harness in use; declare `harnesses:` in .agents/project.yaml to drop it';
         errors.push(`MCP config missing for ${host}: ${MCP_CONFIG_FILE[host]} (${why})`);
         continue;
       }
@@ -774,16 +1088,84 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
   }
   if (errors.length > 0) { return { errors, warnings }; }
 
+  if (canonicalAbsent) {
+    warnings.push(`MCP parity unverified: ${MCP_CONFIG_FILE[canonicalHost]} is absent (checks.mcp_parity.mode: local-only), so the server set and the env contract are not compared; the committed hosts are checked on their own.`);
+  }
   // The canonical host defines the set; every other host in use must match it exactly.
-  const canonicalHost = canonicalMcpHarness(hosts);
-  const canonicalConfig = configs[canonicalHost]!;
+  const canonicalConfig: NormalizedMcpConfig = configs[canonicalHost] ?? {};
   const declared = Object.keys(canonicalConfig).sort();
   const adapters = hosts.filter(host => host !== canonicalHost);
-  for (const host of adapters) {
+  const idsOf = (host: McpHost): string[] => canonicalAbsent ? Object.keys(configs[host] ?? {}).sort() : declared;
+
+  // A server the relay host cannot carry (http, or disabled in the canonical
+  // file) is recorded, left out of the set comparison and warned by name.
+  const notCarried = new Set<string>();
+  for (const host of unrelayedHosts) {
+    const key = `checks.mcp_parity.unrelayed.${host}`;
+    for (const id of unrelayed[host]) {
+      const target = canonicalConfig[id];
+      if (configs[host as McpHost]?.[id] !== undefined) {
+        errors.push(`${key}: ${id} is declared in ${MCP_CONFIG_FILE[host as McpHost]}, so ${host} carries it; drop it from the list`);
+        continue;
+      }
+      if (canonicalAbsent) {
+        notCarried.add(`${host}:${id}`);
+        warnings.push(`MCP ${id} is not carried by ${host} (${key}): unverified, because ${MCP_CONFIG_FILE[canonicalHost]} is absent`);
+        continue;
+      }
+      if (target === undefined) {
+        errors.push(`${key}: ${id} is not declared in ${MCP_CONFIG_FILE[canonicalHost]}`);
+        continue;
+      }
+      const hostRefs = target.hostRefs ?? [];
+      const reason = target.transport === 'http'
+        ? 'is an http server, and the relay carries stdio only'
+        : !target.enabled
+            ? 'is disabled'
+            : hostRefs.length > 0
+              ? `takes ${hostRefs.join(', ')} from the host, which the launcher does not expand`
+              : null;
+      if (reason === null) {
+        errors.push(`${key}: ${id} is an enabled stdio server, which the relay can carry: relay it, or declare it in ${MCP_CONFIG_FILE[host as McpHost]} directly`);
+        continue;
+      }
+      notCarried.add(`${host}:${id}`);
+      warnings.push(`MCP ${id} is not carried by ${host}: its ${MCP_CONFIG_FILE[canonicalHost]} entry ${reason} (${key}); ${host} sessions run without it unless it is connected at user level (ADR-0005)`);
+    }
+  }
+
+  const relayed = new Set<string>();
+  if (relayPrefix !== null && configs.pi !== undefined) {
+    const raw = rawPiServers(resolvedRoot);
+    for (const id of Object.keys(configs.pi).sort()) {
+      const verdict = relayVerdict(raw[id], id, relayPrefix);
+      if (verdict.kind === 'direct') { continue; }
+      relayed.add(`pi:${id}`);
+      if (verdict.kind === 'error') { errors.push(verdict.message); continue; }
+      if (verdict.disabled) { warnings.push(`pi MCP ${id} relay is disabled in ${MCP_CONFIG_FILE.pi} (enabled: false): pi sessions run without it`); }
+      const target = canonicalConfig[id];
+      if (canonicalAbsent || target === undefined) { continue; }
+      const reason = target.transport !== 'stdio'
+        ? 'is not a stdio server'
+        : !target.enabled
+            ? 'is disabled'
+            : (target.hostRefs ?? []).length > 0
+                ? `takes ${(target.hostRefs ?? []).join(', ')} from the host, which the launcher does not expand`
+                : null;
+      if (reason !== null) {
+        errors.push(`pi MCP ${id} cannot be relayed: its ${MCP_CONFIG_FILE[canonicalHost]} entry ${reason}; the launcher starts an enabled stdio entry with literal values only (drop the pi entry and list it in checks.mcp_parity.unrelayed.pi)`);
+      }
+    }
+  }
+
+  for (const host of canonicalAbsent ? [] : adapters) {
     const actual = new Set(Object.keys(configs[host]!));
     for (const id of declared) {
-      if (!actual.has(id)) {
-        errors.push(`MCP ${id} missing from ${host}: declared in ${MCP_CONFIG_FILE[canonicalHost]}, absent from ${MCP_CONFIG_FILE[host]}`);
+      if (!actual.has(id) && !notCarried.has(`${host}:${id}`)) {
+        const hint = host === 'pi' && relayPrefix !== null && canonicalConfig[id].transport === 'http'
+          ? ' (the relay carries stdio only: connect this server at user level, ADR-0005, declare it in the relay host directly, or record it in checks.mcp_parity.unrelayed.pi)'
+          : '';
+        errors.push(`MCP ${id} missing from ${host}: declared in ${MCP_CONFIG_FILE[canonicalHost]}, absent from ${MCP_CONFIG_FILE[host]}${hint}`);
       }
     }
     for (const id of [...actual].sort()) {
@@ -798,9 +1180,10 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
   // in a launch detail is a warning (see `McpParityOptions`).
   const launchWarned = new Set<string>();
   for (const [host, config] of Object.entries(configs) as Array<[McpHost, NormalizedMcpConfig]>) {
-    for (const id of declared) {
+    if (local && host === canonicalHost) { continue; }
+    for (const id of idsOf(host)) {
       const actual = config[id];
-      if (!actual || !isKnownMcpId(id)) { continue; }
+      if (!actual || !isKnownMcpId(id) || relayed.has(`${host}:${id}`)) { continue; }
       const expected = EXPECTED_MCP[host][id];
       if (sameServer(actual, expected)) { continue; }
       const gaps = schemaOwner ? null : launchGaps(actual, expected);
@@ -809,7 +1192,7 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
         launchWarned.add(`${host}:${id}`);
         continue;
       }
-      errors.push(`${host} MCP ${id} mismatch: expected ${describeServer(expected)}, found ${describeServer(actual)}`);
+      errors.push(`${host} MCP ${id} mismatch: expected ${describeServer(expected, expected)}, found ${describeServer(actual, expected)}`);
     }
   }
 
@@ -818,9 +1201,9 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
   // one takes nothing from the host. Both are what lets a desktop launch get its
   // credentials with no plaintext copy on disk.
   for (const [host, config] of Object.entries(configs) as Array<[McpHost, NormalizedMcpConfig]>) {
-    for (const id of declared) {
+    for (const id of idsOf(host)) {
       const server = config[id];
-      if (!server || server.transport !== 'stdio' || server.dependsOn.length === 0 || launchWarned.has(`${host}:${id}`)) { continue; }
+      if (!server || server.transport !== 'stdio' || server.dependsOn.length === 0 || launchWarned.has(`${host}:${id}`) || relayed.has(`${host}:${id}`)) { continue; }
       const hostRefs = server.hostRefs ?? [];
       const problem = server.envLoader !== true
         ? `${host} MCP ${id} must launch through the .env loader in ${MCP_CONFIG_FILE[host]}: ${loaderFix(server.dependsOn)} (${LOADER_REASON}).`
@@ -833,16 +1216,38 @@ export function validateMcpParityFindings(root = process.cwd(), options: McpPari
     }
   }
 
+  for (const [id, server] of Object.entries(configs.pi ?? {})) {
+    if (server.commandValue !== true) { continue; }
+    const problem = `pi MCP ${id} runs a shell command for an env or headers value in ${MCP_CONFIG_FILE.pi} (\`!command\`): a committed file must not run one on whoever opens the project. ${server.transport === 'stdio' ? `Use the .env loader's --filter instead (${LOADER_REASON}).` : 'Connect the server at user level instead (ADR-0005).'}`;
+    if (schemaOwner) { errors.push(problem); }
+    else { warnings.push(problem); }
+  }
+
+  if (local) {
+    for (const host of adapters) {
+      const raw = rawHostServers(resolvedRoot, host);
+      for (const [id, server] of Object.entries(configs[host] ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+        const secret = Object.keys(server.literalEnv).filter(isSecretKey);
+        for (const place of literalSecretPlaces(host, raw[id])) {
+          if (!secret.includes(place)) { secret.push(place); }
+        }
+        if (secret.length > 0) {
+          errors.push(`${host} MCP ${id} holds a literal ${secret.join(', ')} in ${MCP_CONFIG_FILE[host]}: with checks.mcp_parity.mode: local-only, literal values live only in the local ${MCP_CONFIG_FILE[canonicalHost]}; reference the variable by name or relay the server`);
+        }
+      }
+    }
+  }
+
   // Cross-host contract for EVERY declared server: same `.env` dependencies and
   // same literal settings, whatever the transport or command each host uses.
   for (const id of declared) {
     const baseline = describeContract(canonicalConfig[id]);
     for (const host of adapters) {
       const server = configs[host]![id];
-      if (!server) { continue; }
-      const contract = describeContract(server);
-      if (contract !== baseline) {
-        errors.push(`MCP ${id} env contract differs between ${canonicalHost} and ${host}: ${baseline} vs ${contract}`);
+      if (!server || relayed.has(`${host}:${id}`)) { continue; }
+      if (JSON.stringify({ d: server.dependsOn, l: server.literalEnv }) !== JSON.stringify({ d: canonicalConfig[id].dependsOn, l: canonicalConfig[id].literalEnv })) {
+        const differ = literalValuesDiffer(canonicalConfig[id], server);
+        errors.push(`MCP ${id} env contract differs between ${canonicalHost} and ${host}: ${baseline} vs ${describeContract(server)}${differ.length > 0 ? ` (literal values differ at: ${differ.join(', ')})` : ''}`);
       }
     }
   }
@@ -901,6 +1306,34 @@ export function validateOpenCodePluginEntrypoints(plugin: string): string[] {
   return errors;
 }
 
+/**
+ * The Pi adapter is one extension over the shared emitter. It checks only the
+ * event names and exports it depends on, because Pi moves fast and the rest of
+ * its API is not this repo's to pin.
+ */
+export function validatePiAdapter(adapter: string): string[] {
+  const errors: string[] = [];
+  if (!adapter.includes('../../.agents/hooks/personality-reinject.mjs')) {
+    errors.push('Pi adapter must import the shared hook contract.');
+  }
+  if (!adapter.includes('agentContextLines')) {
+    errors.push('Pi adapter must inject the shared context lines (agentContextLines), identity line included.');
+  }
+  if (!adapter.includes('\'input\'')) {
+    errors.push('Pi adapter must classify the raw prompt from the input event: before_agent_start sees /skill: already expanded.');
+  }
+  if (!adapter.includes('\'before_agent_start\'')) {
+    errors.push('Pi adapter must inject its lines in before_agent_start.');
+  }
+  if (!adapter.includes('setSessionName') || !adapter.includes('proposeSessionTitle')) {
+    errors.push('Pi adapter must name the session (setSessionName from the shared proposeSessionTitle).');
+  }
+  if (!adapter.includes('\'tool_call\'') || !adapter.includes('secretBlockReason')) {
+    errors.push('Pi adapter must keep the secret block in tool_call: Pi has no deny config.');
+  }
+  return errors;
+}
+
 function readHookCommand(settings: JsonObject, host: 'claude' | 'codex'): JsonObject {
   const hooks = object(settings.hooks, `${host} hooks`);
   const event = hooks.UserPromptSubmit;
@@ -919,6 +1352,7 @@ export const HOOK_ADAPTER_FILE: Record<Harness, string> = {
   claude: '.claude/settings.json',
   opencode: '.opencode/plugins/personality-reinject.js',
   codex: '.codex/hooks.json',
+  pi: '.pi/extensions/agentic-qa.js',
 };
 
 /**
@@ -932,7 +1366,7 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
   const uses = (harness: Harness): boolean => harnesses.includes(harness);
   const required = [
     '.agents/hooks/personality-reinject.mjs',
-    ...(['claude', 'opencode', 'codex'] as const).filter(uses).map(harness => HOOK_ADAPTER_FILE[harness]),
+    ...HARNESSES.filter(uses).map(harness => HOOK_ADAPTER_FILE[harness]),
   ];
   for (const path of required) {
     if (!existsSync(join(resolvedRoot, path))) {
@@ -1015,6 +1449,11 @@ export function validateHookCompatibility(root = process.cwd(), harnesses: reado
       errors.push(...validateOpenCodePluginEntrypoints(plugin));
       sources.push(['OpenCode adapter', plugin]);
     }
+    if (uses('pi')) {
+      const adapter = readFileSync(join(resolvedRoot, HOOK_ADAPTER_FILE.pi), 'utf8');
+      errors.push(...validatePiAdapter(adapter));
+      sources.push(['Pi adapter', adapter]);
+    }
     for (const [label, source] of sources) {
       if (personalAbsolutePath(source)) {
         errors.push(`Shared hook ${label} contains an absolute personal path.`);
@@ -1088,8 +1527,6 @@ export const HOOK_ROUTE_MARKER = 'ROUTE: read';
 export const ROUTER_START_MARKER = '<!-- router:start -->';
 /** Codex `project_doc_max_bytes` default: the always-on file past it is cut at the byte, silently. */
 export const CODEX_PROJECT_DOC_MAX_BYTES = 32 * 1024;
-/** The OpenCode 2 degradation, declared in the adapter in so many words. */
-export const OPENCODE_ROUTER_ONLY_MARKER = 'ROUTER-ONLY';
 
 /**
  * The `SessionStart` sources after which the routed sections are gone from the
@@ -1101,8 +1538,9 @@ export const REARM_SESSION_START_SOURCES = { compact: 'compaction', clear: '/cle
 
 /**
  * Claude Code re-surfaces an unread route once, on the first tool call that
- * reads none of the routed sections (`ROUTE-PENDING:`, ADR-0017). Codex and
- * OpenCode carry no such hook: their agents get the `ROUTE:` cue only.
+ * reads none of the routed sections (`ROUTE-PENDING:`, ADR-0017), and the Pi
+ * adapter does the same from `tool_result`. Codex and OpenCode carry no such
+ * hook: their agents get the `ROUTE:` cue only.
  */
 export const ROUTE_RESURFACE_EVENT = 'PostToolUse';
 
@@ -1141,8 +1579,8 @@ function hasSessionStart(settings: JsonObject, matcher: string, command: string,
 /**
  * Binds once `AGENTS.md` carries the router markers (a repo still on the
  * single-file layout has nothing to route). Each command host must re-arm the
- * routes after a compaction and after `/clear`, the OpenCode adapter must classify in `chat.message`
- * (OpenCode 1) and declare its OpenCode 2 degradation, and the always-on file
+ * routes after a compaction and after `/clear`, the OpenCode adapter must classify the prompt and
+ * re-arm on compaction on both plugin generations, and the always-on file
  * must fit the Codex project-doc budget whole. Each part binds only while its
  * harness is in use (`harnesses`, default `declaredHarnesses(root)`).
  */
@@ -1188,13 +1626,26 @@ export function validateInstructionRouterHooks(root = process.cwd(), harnesses: 
     if (!plugin.includes('experimental.session.compacting') || !plugin.includes('rearmRoutes')) {
       errors.push('OpenCode personality adapter must re-arm the routes in experimental.session.compacting (OpenCode 1).');
     }
-    if (!plugin.includes(OPENCODE_ROUTER_ONLY_MARKER)) {
-      errors.push(`OpenCode personality adapter must declare the OpenCode 2 degradation (${OPENCODE_ROUTER_ONLY_MARKER}: no hook carries the prompt).`);
+    if (!/ctx\.session\.hook\(\s*['"]prompt['"]/.test(plugin)) {
+      errors.push('OpenCode personality adapter must classify the prompt in ctx.session.hook(\'prompt\') with the shared routeLines (OpenCode 2).');
+    }
+    if (!/ctx\.session\.hook\(\s*['"]compaction['"]/.test(plugin)) {
+      errors.push('OpenCode personality adapter must re-arm the routes in ctx.session.hook(\'compaction\') (OpenCode 2).');
     }
   }
 
-  // Codex reads AGENTS.md natively and cuts it at the byte; the other two
-  // harnesses carry no such budget.
+  if (harnesses.includes('pi')) {
+    const adapter = readFileSync(join(resolvedRoot, HOOK_ADAPTER_FILE.pi), 'utf8');
+    if (!adapter.includes('\'session_compact\'') || !adapter.includes('rearmRoutes')) {
+      errors.push('Pi adapter must re-arm the routes in session_compact.');
+    }
+    if (!adapter.includes('\'tool_result\'') || !adapter.includes('pendingRouteReminder')) {
+      errors.push('Pi adapter must re-surface unread routes in tool_result (ROUTE-PENDING).');
+    }
+  }
+
+  // Codex reads AGENTS.md natively and cuts it at the byte; no other
+  // harness carries such a budget.
   const bytes = Buffer.byteLength(l0);
   if (harnesses.includes('codex') && bytes > CODEX_PROJECT_DOC_MAX_BYTES) {
     errors.push(`AGENTS.md is ${bytes} bytes: Codex cuts the always-on file at ${CODEX_PROJECT_DOC_MAX_BYTES} bytes, router included.`);
@@ -1236,11 +1687,13 @@ export function validateEslintBlockWiring(root = process.cwd()): string[] {
   catch { return []; }
 
   // Scoped blocks are SCREAMING_SNAKE exports; `BASE_ESLINT_OPTIONS` is the
-  // options object spread into the first argument, not a block, so it is
-  // excluded by name.
+  // options object spread into the first argument, and `KATA_ENFORCEMENT_LEVEL`
+  // is the severity string the KATA blocks read, so neither is a block and
+  // both are excluded by name.
+  const notBlocks = new Set(['BASE_ESLINT_OPTIONS', 'KATA_ENFORCEMENT_LEVEL']);
   const blocks = [...base.matchAll(/^export const ([A-Z][A-Z0-9_]*)\s*=/gm)]
     .map(m => m[1])
-    .filter(name => name !== 'BASE_ESLINT_OPTIONS');
+    .filter(name => !notBlocks.has(name));
 
   // Comments are stripped before the search, and the search is word-bounded.
   // Both matter, and the first one was a live hole the moment this check was
@@ -1262,15 +1715,54 @@ export function validateEslintBlockWiring(root = process.cwd()): string[] {
   return errors;
 }
 
+/**
+ * `.oxlintrc.json` is project-owned and must extend the synced
+ * `.oxlintrc.base.json`, the same split as `eslint.config.js` over
+ * `eslint.config.base.js`. A project config that drops the `extends` keeps
+ * pre-commit green while the KATA rules, the import blocks and the Playwright
+ * rules stop running. Every `jsPlugins` path the base lists must exist, because
+ * Oxlint fails the whole run on a plugin it cannot load.
+ */
+export function validateOxlintWiring(root = process.cwd()): string[] {
+  const basePath = join(root, '.oxlintrc.base.json');
+  const consumerPath = join(root, '.oxlintrc.json');
+  if (!existsSync(basePath)) { return []; }
+  if (!existsSync(consumerPath)) {
+    return ['.oxlintrc.json is missing: .oxlintrc.base.json ships but nothing runs it. Create it with {"extends": ["./.oxlintrc.base.json"]}.'];
+  }
+
+  let base: { jsPlugins?: unknown };
+  let consumer: { extends?: unknown };
+  try {
+    base = JSON.parse(readFileSync(basePath, 'utf8'));
+    consumer = JSON.parse(readFileSync(consumerPath, 'utf8'));
+  }
+  catch { return ['.oxlintrc.json or .oxlintrc.base.json is not valid JSON.']; }
+
+  const errors: string[] = [];
+  const extended = Array.isArray(consumer.extends) ? consumer.extends : [];
+  if (!extended.some(entry => typeof entry === 'string' && /(?:^|\/)\.oxlintrc\.base\.json$/.test(entry))) {
+    errors.push('.oxlintrc.json does not extend ./.oxlintrc.base.json: the shared Oxlint rules ship but enforce nothing. Add "extends": ["./.oxlintrc.base.json"].');
+  }
+  for (const plugin of Array.isArray(base.jsPlugins) ? base.jsPlugins : []) {
+    if (typeof plugin === 'string' && plugin.startsWith('./') && !existsSync(join(root, plugin))) {
+      errors.push(`.oxlintrc.base.json loads the JS plugin ${plugin} and it is not on disk: Oxlint fails every run. Restore it with bun sync.`);
+    }
+  }
+  return errors;
+}
+
 export function compatibilityContractPaths(root = process.cwd()): string[] {
   const resolvedRoot = resolve(root);
   return [
     '.agents/hooks/personality-reinject.mjs',
     '.opencode/plugins/personality-reinject.js',
+    '.pi/extensions/agentic-qa.js',
     '.claude/settings.json',
     '.codex/hooks.json',
     '.mcp.json',
     'opencode.jsonc',
     '.codex/config.toml',
+    '.pi/mcp.json',
   ].map(path => relative(resolvedRoot, join(resolvedRoot, path)));
 }

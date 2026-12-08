@@ -91,7 +91,8 @@
             <tr>
               <td>Servidor MCP</td>
               <td>
-                <code>.mcp.json</code>, <code>opencode.jsonc</code>, <code>.codex/config.toml</code>
+                <code>.mcp.json</code>, <code>opencode.jsonc</code>,
+                <code>.codex/config.toml</code>, <code>.pi/mcp.json</code>
               </td>
               <td>
                 El server <code>dbhub</code>, que arranca <code>dbhub --config dbhub.toml</code> (la
@@ -115,9 +116,9 @@ password = "${DBHUB_PASSWORD}"
 sslmode = "require"</code></pre>
       <p>
         La sustitución de <code>${...}</code> la hace el propio <code>dbhub</code>, con el entorno
-        del proceso que lo lanzó. Por eso los tres harnesses (<code>.mcp.json</code>,
-        <code>opencode.jsonc</code> y <code>.codex/config.toml</code>) arrancan
-        <code>dbhub</code> con el mismo loader delante,
+        del proceso que lo lanzó. Por eso todos los harnesses (<code>.mcp.json</code>,
+        <code>opencode.jsonc</code>, <code>.codex/config.toml</code> y <code>.pi/mcp.json</code>)
+        arrancan <code>dbhub</code> con el mismo loader delante,
         <code>varlock run ... --filter DBHUB_TYPE,...,DBHUB_PASSWORD -- &lt;dbhub&gt;</code>: lee
         <code>.env</code> desde la raíz del proyecto al arrancar el server y le pasa exactamente
         esas seis variables, aunque abras el harness desde la app de escritorio.
@@ -151,12 +152,12 @@ DBHUB_PASSWORD=</code></pre>
         <li>
           <strong>Arranca el agente</strong>
           <p>
-            Abre la sesión con <code>claude</code>, <code>opencode</code> o <code>codex</code> en la
-            carpeta del repo, o con su app de escritorio. <code>dbhub</code> lee
-            <code>.env</code> por su cuenta con el loader de varlock. Si exportaste una variable
-            <code>DBHUB_*</code> en el perfil de tu shell, esa gana sobre el archivo;
-            <code>bun run vars:env:check</code> la nombra. Si cambias <code>.env</code> con la
-            sesión abierta, reiníciala: el MCP recibe las variables una sola vez, al arrancar.
+            Abre la sesión con <code>claude</code>, <code>opencode</code>, <code>codex</code> o
+            <code>pi</code> en la carpeta del repo, o con su app de escritorio.
+            <code>dbhub</code> lee <code>.env</code> por su cuenta con el loader de varlock. Si
+            exportaste una variable <code>DBHUB_*</code> en el perfil de tu shell, esa gana sobre el
+            archivo; <code>bun run vars:env:check</code> la nombra. Si cambias <code>.env</code> con
+            la sesión abierta, reiníciala: el MCP recibe las variables una sola vez, al arrancar.
           </p>
         </li>
         <li>
@@ -164,7 +165,7 @@ DBHUB_PASSWORD=</code></pre>
           <p>
             En Claude Code, <code>/mcp</code> lista los servidores; <code>dbhub</code> debe aparecer
             como conectado. Después pide algo simple, por ejemplo "mira la base de datos y dime
-            cuántas tablas hay". Si el agente llama a <code>search_objects_primary</code> y devuelve
+            cuántas tablas hay". Si el agente llama a <code>search_objects</code> y devuelve
             resultados, la conexión funciona.
           </p>
         </li>
@@ -184,9 +185,9 @@ DBHUB_PASSWORD=</code></pre>
 
       <h2 id="herramientas">Herramientas que recibe el agente</h2>
       <p>
-        DBHub nombra sus herramientas como <code>{herramienta}_{id de la fuente}</code>. Como
-        <code>dbhub.toml</code> trae una sola fuente con <code>id = "primary"</code>, el agente ve
-        dos:
+        Con una sola fuente, DBHub nombra sus herramientas sin sufijo; con dos o más, las nombra
+        <code>{herramienta}_{id de la fuente}</code>. Como <code>dbhub.toml</code> trae una sola
+        fuente (<code>id = "primary"</code>), el agente ve dos:
       </p>
       <div class="table-wrap">
         <table>
@@ -198,11 +199,11 @@ DBHUB_PASSWORD=</code></pre>
           </thead>
           <tbody>
             <tr>
-              <td><code>search_objects_primary</code></td>
+              <td><code>search_objects</code></td>
               <td>Explorar schemas, tablas y columnas antes de escribir una query</td>
             </tr>
             <tr>
-              <td><code>execute_sql_primary</code></td>
+              <td><code>execute_sql</code></td>
               <td>Ejecutar la query</td>
             </tr>
           </tbody>
@@ -245,12 +246,44 @@ GRANT SELECT ON tu_base_de_datos.* TO 'qa_automation'@'%';
 FLUSH PRIVILEGES;</code></pre>
       </details>
 
+      <h3 id="solo-lectura">Capa extra opcional: <code>readonly</code> en DBHub</h3>
+      <p>
+        El <code>dbhub.toml</code> que trae el repo no la activa. DBHub puede rechazar por su cuenta
+        todo lo que no sea lectura en <code>execute_sql</code>: con
+        <code>readonly = true</code> solo acepta sentencias de lectura (<code>SELECT</code>,
+        <code>WITH</code> y <code>EXPLAIN</code> en todos los motores, más algunas propias de cada
+        uno, como <code>SHOW</code> o <code>PRAGMA</code>), y después corre la consulta con el modo
+        de solo lectura del propio motor: una transacción de solo lectura en PostgreSQL, MySQL y
+        MariaDB, <code>PRAGMA query_only</code> en SQLite y, en SQL Server, una transacción que
+        siempre se deshace. Es una opción de la herramienta, no de la fuente: va en un bloque
+        <code>[[tools]]</code>; escrita dentro de <code>[[sources]]</code>, DBHub rechaza el
+        archivo.
+      </p>
+      <pre data-lang="toml"><code>[[tools]]
+name = "execute_sql"
+source = "primary"
+readonly = true
+
+[[tools]]
+name = "search_objects"
+source = "primary"</code></pre>
+      <p>
+        Lo que suma: una segunda barrera si el usuario de la base tiene más permisos de los que
+        debería. Lo que cuesta: bloquea también las pruebas de restricciones que hacen un
+        <code>INSERT</code> a propósito (clave foránea, <code>UNIQUE</code>, <code>NOT NULL</code>)
+        para ver cómo responde la base; en esas sesiones hay que quitar la línea y reiniciar el
+        agente. No reemplaza al usuario de solo lectura: la documentación de DBHub la presenta como
+        una barandilla, no como un límite de permisos. <code>bun sync</code> nunca toca
+        <code>dbhub.toml</code>, así que si la quieres, la agregas tú en tu copia del proyecto.
+      </p>
+
       <h2 id="varias-bases">Más de una base de datos</h2>
       <p>
         Añade otro bloque <code>[[sources]]</code> a <code>dbhub.toml</code> con un
-        <code>id</code> distinto y sus propias variables en <code>.env</code>. El sufijo del id es
-        lo único que distingue las herramientas: una fuente con <code>id = "reporting"</code> añade
-        <code>execute_sql_reporting</code> junto a <code>execute_sql_primary</code>.
+        <code>id</code> distinto y sus propias variables en <code>.env</code>. Con dos fuentes cada
+        herramienta lleva el id como sufijo, y ese sufijo es lo único que las distingue: una fuente
+        con <code>id = "reporting"</code> cambia <code>execute_sql</code> por
+        <code>execute_sql_primary</code> y <code>execute_sql_reporting</code>.
       </p>
       <pre data-lang="toml"><code>[[sources]]
 id = "reporting"
@@ -263,8 +296,8 @@ password = "${REPORTING_DB_PASSWORD}"
 sslmode = "require"</code></pre>
       <p>
         Los nombres <code>REPORTING_DB_*</code> son un ejemplo. Sean cuales sean, tienen que llegar
-        al proceso del MCP, así que decláralos también en el bloque <code>dbhub</code> de los tres
-        archivos de harness, igual que las <code>DBHUB_*</code>.
+        al proceso del MCP, así que decláralos también en el bloque <code>dbhub</code> del archivo
+        de cada harness, igual que las <code>DBHUB_*</code>.
       </p>
 
       <h2 id="problemas">Problemas de conexión</h2>
@@ -314,6 +347,28 @@ sslmode = "require"</code></pre>
               <td><code>too many connections</code></td>
               <td>Varias sesiones en paralelo que no cierran conexiones</td>
               <td>Menos workers en paralelo, o un pooler</td>
+            </tr>
+            <tr>
+              <td>
+                Si tu base es Supabase: <code>ECONNRESET</code> al conectar por el puerto
+                <code>5432</code>
+              </td>
+              <td>
+                Algunas redes cortan la sesión en el puerto <code>5432</code> del pooler de sesión
+              </td>
+              <td>
+                Prueba <code>DBHUB_PORT=6543</code>, el pooler de transacciones, como alternativa:
+                las queries sencillas que usa DBHub funcionan ahí. Reinicia la sesión después de
+                cambiar <code>.env</code>
+              </td>
+            </tr>
+            <tr>
+              <td>Si tu base es Supabase: <code>Tenant or user not found</code></td>
+              <td>Con el pooler, el usuario debe llevar la referencia del proyecto como sufijo</td>
+              <td>
+                <code>DBHUB_USER</code> con la forma
+                <code>&lt;usuario&gt;.&lt;project-ref&gt;</code>
+              </td>
             </tr>
           </tbody>
         </table>

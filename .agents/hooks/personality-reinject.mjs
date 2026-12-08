@@ -1,11 +1,12 @@
 /**
- * @fileoverview ONE prompt-time emitter for the three harnesses.
+ * @fileoverview ONE prompt-time emitter for every harness.
  *
  * Claude Code and Codex run this file as a `UserPromptSubmit` command hook and
  * read its stdout, and run it again on `SessionStart` to re-arm the routes
  * (see "Re-arm sources" below); OpenCode imports the same exports from its
- * plugin adapter (`.opencode/plugins/personality-reinject.js`): OpenCode 1
- * also routes from `chat.message`, OpenCode 2 is router-only. The emitter
+ * plugin adapter (`.opencode/plugins/personality-reinject.js`), which routes
+ * from `chat.message` (OpenCode 1) or the session `prompt` hook (OpenCode 2).
+ * Pi imports them from its extension (`.pi/extensions/agentic-qa.js`). The emitter
  * carries four payloads, in this order (the AGENTS.md §2 output contract is
  * not one of them: the harness loads it once per session):
  *
@@ -13,7 +14,9 @@
  *      forensic metadata: `git-flow-master` copies it into the `Worktree:` /
  *      `Session:` commit trailers, which are NOT attribution.
  *   2. The `ORCA:` line — emitted only when an `orca` binary is on PATH, so a
- *      machine without Orca never hears about it (silence rule).
+ *      machine without Orca never hears about it (silence rule). Its wording
+ *      follows the session's role (`sessionLaunched`): a session a conductor
+ *      launched reports to it, every other session asks the human.
  *   3. At most ONE setup warning: `MISSING_ENV_LINE` when the checkout has no
  *      `.env`, else `UNPROVISIONED_WORKTREE_LINE` when it is a linked worktree
  *      that never ran `bun run worktree:provision`.
@@ -21,7 +24,13 @@
  *      this session has not been routed to yet, classified with the router of
  *      `AGENTS.md` and each section's frontmatter (see `routeLines`), capped,
  *      plus at most one `ROUTE-OPTIONAL:` line. 0 bytes when nothing new
- *      matches. A re-arm (below) clears them and prints nothing.
+ *      matches. A re-arm (below) clears them and prints nothing. A harness
+ *      notification (`isHarnessNotification`: a task notification, a bare
+ *      agent-message hand-back, or a prompt made only of harness blocks such
+ *      as system reminders) routes
+ *      nothing and leaves the session state untouched: no human wrote it.
+ *      Harness blocks inside a human prompt are dropped before it is
+ *      classified (`stripHarnessBlocks`).
  *
  * Claude Code also runs it on `PostToolUse` (`.claude/settings.json`, no
  * matcher): it prints nothing but, at most once per prompt, a `ROUTE-PENDING:`
@@ -34,9 +43,11 @@
  *   - Codex, `.codex/hooks.json`: the same two `SessionStart` groups (Codex
  *     emits `startup | resume | clear | compact | fork`; only these two drop
  *     the routed files from the context).
- *   - OpenCode 1, `.opencode/plugins/personality-reinject.js`: the
- *     `experimental.session.compacting` event only; OpenCode 2 is router-only
- *     and keeps no state to re-arm.
+ *   - OpenCode, `.opencode/plugins/personality-reinject.js`: compaction only,
+ *     `experimental.session.compacting` on OpenCode 1 and the session
+ *     `compaction` hook on OpenCode 2.
+ *   - Pi, `.pi/extensions/agentic-qa.js`: the `session_compact` event only;
+ *     `/new` starts a new session id.
  *   `bun run agents:compat:check` asserts the two command-host lists
  *   (`REARM_SESSION_START_SOURCES` in `cli/lib/agent-compatibility-contracts.ts`).
  *
@@ -57,7 +68,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /** Prefix of the forensic identity line. Consumed by `git-flow-master`. */
@@ -102,23 +113,118 @@ export const UNPROVISIONED_WORKTREE_LINE = [
   'Run `bun run worktree:provision` in it, then restart the session.',
 ].join(' ');
 
+/**
+ * The `ORCA:` line of a session nobody launched: an independent session or a
+ * conductor, the sessions the human types into. Both variants open with the
+ * literal `ORCA: available.` (`HOOK_ORCA_MARKER`, asserted by
+ * `bun run agents:compat:check`).
+ */
 export const ORCA_CONTEXT_LINE = [
   'ORCA: available.',
-  'Multi-session orchestration -> /orca-orchestration.',
-  'Dispatched worker: follow your preamble;',
-  'channel = orca orchestration, never SendMessage/AskUserQuestion.',
+  'Multi-session orchestration -> /agent-orchestration.',
+  'Independent session or conductor: ask the human directly (sweep small items, mkd deck for heavy ones).',
+  'A session launched by a conductor carries "/<skill> <label> fleet worker" and reports to it instead.',
 ].join(' ');
 
 /**
+ * The `ORCA:` line of a session a conductor launched: the fleet token matched
+ * on this prompt or on an earlier one of the session (`sessionLaunched`).
+ */
+export const ORCA_LAUNCHED_LINE = [
+  'ORCA: available.',
+  'Launched by a conductor (fleet worker token): report through the orca orchestration mailbox',
+  'and never ask the human (no question tool, no mkd deck, no sweep) unless the human asked you in this session;',
+  'your launcher relays.',
+].join(' ');
+
+/**
+ * A harness task notification: Claude Code delivers a background subagent's
+ * completion as a `UserPromptSubmit` whose prompt opens with this tag (then
+ * `<task-id>`, `<status>`, `<summary>`, `<result>`; measured 2026-10-29). No
+ * human wrote it, so it routes nothing, names nothing and never touches the
+ * session state. Anchored: a prompt that merely mentions the tag is a prompt.
+ */
+export const HARNESS_NOTIFICATION_PREFIX = '<task-notification>';
+
+/**
+ * Every opening that marks the rest of a prompt as harness text: the task
+ * notification tag, and the preamble Claude Code puts before it when it
+ * delivers a hand-back wrapped in system reminders (measured 2026-10-31).
+ */
+export const HARNESS_NOTIFICATION_PREFIXES = [HARNESS_NOTIFICATION_PREFIX, '[SYSTEM NOTIFICATION - NOT USER INPUT]'];
+
+/**
+ * A hand-back Claude Code delivers as a bare prompt, with no reminder around
+ * it: the agent-message preamble, then the `<agent-message>` block that holds
+ * a subagent's (or a peer session's) report (measured 2026-11-06). Model text,
+ * never a human's. The preamble alone is not enough: a human who quotes it
+ * without the block still routes.
+ */
+const HARNESS_HANDBACK_PATTERN = /^Another Claude session sent a message[^\n:]*:\s*<agent-message\b/;
+
+/** Blocks the harness injects into a prompt. No human typed their content. */
+const HARNESS_BLOCK_TAGS = ['system-reminder', 'tools-used-before-summary'];
+
+/**
+ * A closed block is removed from its opening tag to its closing tag. A closing
+ * tag that repeats the opening tag's attributes (`</system-reminder id="…">`,
+ * the measured shape) is preferred, so a reminder that quotes a bare closing
+ * tag is still removed whole. An unclosed block stays: failing toward routing
+ * is the old behaviour, never an over-skip.
+ */
+function stripBlocks(prompt, tag) {
+  const opening = new RegExp(`<${tag}\\b([^>]*)>`, 'g');
+  let kept = '';
+  let from = 0;
+  for (let found = opening.exec(prompt); found; found = opening.exec(prompt)) {
+    const after = found.index + found[0].length;
+    const closers = found[1].trim() ? [`</${tag}${found[1]}>`, `</${tag}>`] : [`</${tag}>`];
+    const close = closers.map(closer => ({ at: prompt.indexOf(closer, after), length: closer.length })).find(candidate => candidate.at !== -1);
+    if (!close) { continue; }
+    kept += `${prompt.slice(from, found.index)}\n`;
+    from = close.at + close.length;
+    opening.lastIndex = from;
+  }
+  return kept + prompt.slice(from);
+}
+
+/**
+ * The prompt without the blocks the harness injected into it: what a human
+ * (or a conductor) actually wrote. Routing, the fleet token and the session
+ * title all read this text, so a reminder that quotes a brief can neither
+ * route nor launch nor name the session.
+ */
+export function stripHarnessBlocks(prompt) {
+  if (typeof prompt !== 'string') { return ''; }
+  return HARNESS_BLOCK_TAGS.reduce(stripBlocks, prompt);
+}
+
+/**
+ * A prompt no human wrote: made only of harness blocks, or whose first text
+ * after them opens a harness notification. A human prompt that carries a
+ * reminder alongside real text is a prompt.
+ */
+export function isHarnessNotification(prompt) {
+  if (typeof prompt !== 'string' || prompt.trim().length === 0) { return false; }
+  const rest = stripHarnessBlocks(prompt).trimStart();
+  return rest.length === 0
+    || HARNESS_NOTIFICATION_PREFIXES.some(prefix => rest.startsWith(prefix))
+    || HARNESS_HANDBACK_PATTERN.test(rest);
+}
+
+/**
  * The fleet-worker token names the session after the roster label:
- * `/<skill> <label> fleet worker` → `<label>`. Any skill slug qualifies (a
+ * `/<skill> <label> fleet worker` → `<label>`, plus `--<handle>` when the
+ * session runs in an Orca terminal (`ORCA_TERMINAL_HANDLE`), so the name is
+ * `<label>--<handle>` and splits on its last `--term_`. Any skill slug qualifies (a
  * fleet is not limited to the workflow skills) and the label is whatever the
- * conductor wrote: a ticket key, `<KEY>-<slug>`, or a kebab slug. Unanchored,
- * because on the supervised path the runtime prepends its own preamble to the
- * prompt that carries the token.
+ * conductor wrote: a ticket key, `<KEY>-<slug>`, or a kebab slug. Anchored to
+ * the start of the task text (`fleetToken`): the runtime's preamble is cut at
+ * its task marker, and a prompt that quotes the token mid-sentence is not a
+ * launch.
  */
 export const FLEET_PROMPT_PATTERN
-  = /(?:^|\s)\/([a-z][a-z0-9-]*)\s+([A-Za-z0-9][\w.-]{0,59})\s+fleet worker\b/;
+  = /^\/([a-z][a-z0-9-]*)\s+([A-Za-z0-9][\w.-]{0,59})\s+fleet worker\b/;
 
 /**
  * Outside a fleet, a workflow skill plus an issue key in the first prompt
@@ -180,12 +286,31 @@ export function detectHarness({ env = process.env, hookInput = {} } = {}) {
 }
 
 /**
- * `ORCA_WORKTREE_ID` is `<repoId>::<absolute path>`; the worktree name is the
- * last path segment. Orca sets this variable for the PRIMARY checkout too, so
- * its mere presence never distinguishes primary from a linked worktree: a
- * linked worktree's `.git` is a FILE (`gitdir: <path>`), the primary
- * checkout's `.git` is a DIRECTORY, and that check is what actually decides
- * `primary` here. No Orca variable at all also means the primary checkout.
+ * True when `root/.git` is a FILE `gitdir: <common>/worktrees/<name>`, i.e. a
+ * linked worktree. The primary checkout's `.git` is a directory; a
+ * submodule's is a file too, but its gitdir sits under `modules/`, so the
+ * pointer is read rather than trusting the file type.
+ */
+function isLinkedWorktree(root, read = readFileSync) {
+  try {
+    if (statSync(join(root, '.git')).isDirectory()) { return false; }
+    return /^gitdir:.*[\\/]worktrees[\\/][^\\/\s]+\s*$/m.test(String(read(join(root, '.git'), 'utf8')));
+  }
+  catch {
+    return false;
+  }
+}
+
+/**
+ * The worktree name for the `Worktree:` trailer, or `primary`.
+ *
+ * Decided by the checkout itself, never by an inherited variable: walk up from
+ * `cwd` to the nearest `.git`; a linked worktree is named after its directory
+ * (the name `git worktree add`, a harness and Orca all give it), anything else
+ * is `primary`. Orca's `ORCA_WORKTREE_ID` (`<repoId>::<absolute path>`) is
+ * only a fallback when no `.git` is reachable: it describes the TERMINAL's
+ * worktree, is set for the primary checkout too, and leaks into any session
+ * started from that terminal in another checkout.
  *
  * The `env` parameter is typed as a plain string map rather than
  * `NodeJS.ProcessEnv` on purpose: a host that augments `ProcessEnv` with
@@ -197,18 +322,21 @@ export function detectHarness({ env = process.env, hookInput = {} } = {}) {
  * @param {string} [cwd]
  */
 export function resolveWorktree(env = process.env, cwd = process.cwd()) {
+  const root = checkoutRootOf(cwd);
+  if (root) {
+    return isLinkedWorktree(root) ? basename(root) : 'primary';
+  }
   const raw = text(env.ORCA_WORKTREE_ID);
   if (!raw) { return 'primary'; }
-  try {
-    if (statSync(join(cwd, '.git')).isDirectory()) { return 'primary'; }
-  }
-  catch {
-    // No readable `.git` at cwd: fall through to the ORCA_WORKTREE_ID name.
-  }
   const separator = raw.indexOf('::');
   const path = separator === -1 ? raw : raw.slice(separator + 2);
   const segments = path.split(/[\\/]/).filter(Boolean);
   return segments.length > 0 ? segments[segments.length - 1] : 'primary';
+}
+
+/** Where the session runs: the harness's project dir, else the payload's cwd, else ours. */
+function sessionDirectory(env, hookInput) {
+  return text(env.CLAUDE_PROJECT_DIR) || text(env.CODEX_PROJECT_DIR) || text(hookInput.cwd) || process.cwd();
 }
 
 /** `~/.claude/sessions/<CLAUDE_PID>.json` → `{ sessionId, name, nameSource }`. */
@@ -303,7 +431,7 @@ export function resolveAgentIdentity(options = {}) {
     sessionName,
     nameSource,
     label: sessionLabel({ sessionName, nameSource, sessionId }),
-    worktree: resolveWorktree(env),
+    worktree: resolveWorktree(env, options.cwd ?? options.repoRoot ?? sessionDirectory(env, hookInput)),
   };
 }
 
@@ -672,10 +800,11 @@ export function neutralizePaths(text, root = '') {
  * A `ROUTE-SCOPE:` line wins (all of them, joined; it opens a line or follows
  * a sentence, so a prompt that merely mentions it in backticks is not
  * scoped); else the task block after the last orchestrator preamble marker;
- * else the whole prompt. Absolute paths are neutralized in all three.
+ * else the whole prompt. The harness blocks are removed first
+ * (`stripHarnessBlocks`), and absolute paths are neutralized in all three.
  */
 export function routeScope(router, prompt) {
-  const scope = scopeOf(router, prompt);
+  const scope = scopeOf(router, stripHarnessBlocks(prompt));
   return { text: neutralizePaths(scope.text, router?.root ?? ''), ids: scope.ids };
 }
 
@@ -697,6 +826,26 @@ function scopeOf(router, prompt) {
     if (at !== -1) { return { text: prompt.slice(at + marker.length), ids: new Set() }; }
   }
   return { text: prompt, ids: new Set() };
+}
+
+/**
+ * The fleet token at the start of the task text, or null: harness blocks
+ * removed, then the text after the last orchestrator task marker
+ * (`TASK_BLOCK_MARKERS`) when there is one, else the whole prompt. A harness
+ * notification carries none. Independent of `ROUTE-SCOPE:`, which narrows
+ * routing only.
+ */
+export function fleetToken(prompt) {
+  if (typeof prompt !== 'string' || isHarnessNotification(prompt)) { return null; }
+  let task = stripHarnessBlocks(prompt);
+  for (const marker of TASK_BLOCK_MARKERS) {
+    const at = task.lastIndexOf(marker);
+    if (at !== -1) {
+      task = task.slice(at + marker.length);
+      break;
+    }
+  }
+  return FLEET_PROMPT_PATTERN.exec(task.trimStart());
 }
 
 /**
@@ -730,10 +879,12 @@ function targetStrength(target, text, ids) {
  * once: the anchors first, strongest row first (ties: earliest match, then
  * router order), then the companions those rows bring, in the same order. An
  * anchor is what the prompt asked for; a companion only rides along, so it is
- * the first to fall past the cap.
+ * the first to fall past the cap. A harness notification classifies as
+ * nothing, whatever its result text names.
  */
 export function classifyPrompt(router, prompt) {
   if (!router || typeof prompt !== 'string' || prompt.trim().length === 0) { return []; }
+  if (isHarnessNotification(prompt)) { return []; }
   const { text, ids } = routeScope(router, prompt);
   const strength = new Map();
   for (const target of router.targets.values()) {
@@ -821,6 +972,7 @@ export function normalizeRouteRecord(stored) {
     offered: list(stored?.offered),
     pending: list(stored?.pending),
     reminded: stored?.reminded === true,
+    launched: stored?.launched === true,
   };
 }
 
@@ -829,7 +981,8 @@ export function normalizeRouteRecord(stored) {
  * prompt routes what it matches). `routed`: files with a binding line this
  * session. `offered`: files already named in a `ROUTE-OPTIONAL:` line.
  * `pending` + `reminded`: the latest prompt's binding sections not read yet,
- * and whether `ROUTE-PENDING:` already fired for them.
+ * and whether `ROUTE-PENDING:` already fired for them. `launched`: a prompt of
+ * this session carried the fleet token (`sessionLaunched`); a re-arm keeps it.
  */
 export function fileRouteState(root, sessionId, temp = tmpdir()) {
   if (!text(sessionId)) { return null; }
@@ -868,7 +1021,7 @@ function checkoutRootOf(start) {
 function routerRoot(options) {
   if (options.repoRoot) { return options.repoRoot; }
   const { env = process.env, hookInput = {} } = options;
-  const directory = text(env.CLAUDE_PROJECT_DIR) || text(env.CODEX_PROJECT_DIR) || text(hookInput.cwd) || process.cwd();
+  const directory = sessionDirectory(env, hookInput);
   return checkoutRootOf(directory) || directory;
 }
 
@@ -876,9 +1029,12 @@ function routerRoot(options) {
  * The routing lines for this prompt: one binding `ROUTE:` line per new file
  * up to the cap, then at most one `ROUTE-OPTIONAL:` line for the new matches
  * past it that were never offered. Empty (0 bytes) when nothing new matches.
- * Every prompt resets the pending set the `PostToolUse` re-surface checks.
+ * Every prompt resets the pending set the `PostToolUse` re-surface checks,
+ * except a harness notification: it routes nothing and neither reads nor
+ * writes the state, so the human's last prompt keeps its pending set.
  */
 export function routeLines(options = {}) {
+  if (isHarnessNotification(options.prompt)) { return []; }
   const root = routerRoot(options);
   const router = options.router ?? loadInstructionRouter(root);
   const matched = classifyPrompt(router, options.prompt ?? '');
@@ -895,7 +1051,7 @@ export function routeLines(options = {}) {
   const offer = capped.optional.filter(path => !seen.has(path) && !record.offered.includes(path));
   const pending = binding.filter(isSection);
   if (state && (binding.length > 0 || offer.length > 0 || record.pending.length > 0)) {
-    state.write({ routed: [...record.routed, ...binding], offered: [...record.offered, ...offer], pending, reminded: false });
+    state.write({ routed: [...record.routed, ...binding], offered: [...record.offered, ...offer], pending, reminded: false, launched: record.launched });
   }
   const lines = binding.map(path => routeLine(router, path));
   if (offer.length > 0) { lines.push(optionalRouteLine(router, offer)); }
@@ -935,12 +1091,40 @@ export function pendingRouteReminder(options = {}) {
   return `${ROUTE_PENDING_PREFIX} routed for this prompt and still unread: ${pending.join(', ')}. Read ${pending.length === 1 ? 'it' : 'them'} before the next step (AGENTS.md LOAD PROTOCOL); this reminder is not repeated.`;
 }
 
-/** After a compaction (or `/clear`) the routed files left the context: route them again on demand. */
+/**
+ * After a compaction (or `/clear`) the routed files left the context: route
+ * them again on demand. The session's role did not change, so `launched`
+ * survives the re-arm.
+ */
 export function rearmRoutes(options = {}) {
   const state = options.routeState === undefined
     ? fileRouteState(routerRoot(options), options.sessionId ?? '')
     : options.routeState;
-  if (state) { state.clear(); }
+  if (!state) { return; }
+  if (normalizeRouteRecord(state.read()).launched) { state.write({ launched: true }); }
+  else { state.clear(); }
+}
+
+/**
+ * Was this session launched by a conductor? Yes when this prompt carries the
+ * fleet token at the start of its task text (`fleetToken`) or an earlier prompt of the session
+ * did (the `launched` field of the session record, written here). A harness
+ * notification neither sets nor clears it: its result text may quote a brief
+ * that carries the token. Without a session id only the current prompt decides.
+ * Without `routeState` the record is resolved from `sessionId` (and `repoRoot`),
+ * as `routeLines` does: the OpenCode adapter records the role this way in its
+ * prompt hook, and its system hook reads it back.
+ */
+export function sessionLaunched(options = {}) {
+  const { prompt } = options;
+  const routeState = options.routeState === undefined
+    ? fileRouteState(routerRoot(options), options.sessionId ?? '')
+    : options.routeState;
+  const record = routeState ? normalizeRouteRecord(routeState.read()) : null;
+  if (record?.launched) { return true; }
+  const carries = fleetToken(prompt) !== null;
+  if (carries && routeState) { routeState.write({ ...record, launched: true }); }
+  return carries;
 }
 
 export function identityLine(identity) {
@@ -950,28 +1134,43 @@ export function identityLine(identity) {
 /**
  * The lines every harness injects, in order. OpenCode pushes them as-is. The
  * `ROUTE:` lines come last and only when a `prompt` is passed: the OpenCode
- * system transform has no prompt, so its adapter routes in `chat.message`.
+ * system hooks have no prompt, so its adapter routes in its prompt hook.
+ * The session record is resolved once and shared: `sessionLaunched` (the
+ * `ORCA:` variant) writes its flag before `routeLines` writes the routes.
  */
 export function agentContextLines(options = {}) {
   const { env = process.env } = options;
   const identity = options.identity ?? resolveAgentIdentity(options);
   const orca = options.orca ?? orcaAvailable(env);
+  const prompt = typeof options.prompt === 'string' ? options.prompt : undefined;
+  const routeState = !orca && prompt === undefined
+    ? null
+    : options.routeState === undefined
+      ? fileRouteState(routerRoot(options), options.sessionId ?? identity.sessionId ?? '')
+      : options.routeState;
   const lines = [identityLine(identity)];
-  if (orca) { lines.push(ORCA_CONTEXT_LINE); }
+  if (orca) {
+    const launched = options.launched ?? sessionLaunched({ prompt, routeState });
+    lines.push(launched ? ORCA_LAUNCHED_LINE : ORCA_CONTEXT_LINE);
+  }
   if (options.envMissing ?? envFileMissing({ env })) { lines.push(MISSING_ENV_LINE); }
   else if (options.worktreeUnprovisioned ?? worktreeUnprovisioned({ env })) { lines.push(UNPROVISIONED_WORKTREE_LINE); }
-  if (typeof options.prompt === 'string') {
-    lines.push(...routeLines({ ...options, sessionId: options.sessionId ?? identity.sessionId }));
+  if (prompt !== undefined) {
+    lines.push(...routeLines({ ...options, sessionId: options.sessionId ?? identity.sessionId, routeState }));
   }
   return lines;
 }
 
 /** A title is a single line: control characters collapse into spaces. */
-function sanitizeTitle(value) {
+function singleLine(value) {
   const printable = [...value]
     .map(character => (character.codePointAt(0) < 0x20 || character.codePointAt(0) === 0x7F ? ' ' : character))
     .join('');
-  return printable.replace(/\s+/g, ' ').trim().slice(0, 60);
+  return printable.replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeTitle(value) {
+  return singleLine(value).slice(0, 60);
 }
 
 /**
@@ -979,22 +1178,30 @@ function sanitizeTitle(value) {
  * or `--name`) and `unknown` (a name of unverifiable origin) are both left
  * alone. A name this hook set earlier (`hook`) may be replaced, because a
  * re-engaged fleet terminal receives a new task with a new label. The
- * fleet-worker token wins first and yields the label, then an explicit
+ * fleet-worker token wins first and yields the label (60 characters at most),
+ * followed by `--<handle>` when `handle` (the session's `ORCA_TERMINAL_HANDLE`,
+ * passed by the caller, never read here) is non-empty; then an explicit
  * `--name <value>`, then the workflow + issue-key shape, `<KEY>-<workflow>`.
- * A title equal to the current name is not re-emitted.
+ * Only the fleet name carries the handle. A harness notification proposes
+ * nothing. A title equal to the current name is not re-emitted.
  */
-export function proposeSessionTitle({ prompt = '', identity = {} } = {}) {
+export function proposeSessionTitle({ prompt = '', identity = {}, handle = '' } = {}) {
   if (identity.nameSource === 'user' || identity.nameSource === 'unknown') { return ''; }
-  const title = titleFromPrompt(prompt);
+  if (isHarnessNotification(prompt)) { return ''; }
+  const title = titleFromPrompt(prompt, singleLine(text(handle)));
   return title === identity.sessionName ? '' : title;
 }
 
-function titleFromPrompt(prompt) {
-  const fleet = FLEET_PROMPT_PATTERN.exec(prompt);
-  if (fleet) { return sanitizeTitle(fleet[2]); }
-  const explicit = EXPLICIT_NAME_PATTERN.exec(prompt);
+function titleFromPrompt(prompt, handle) {
+  const fleet = fleetToken(prompt);
+  if (fleet) {
+    const label = sanitizeTitle(fleet[2]);
+    return handle ? `${label}--${handle}` : label;
+  }
+  const written = stripHarnessBlocks(prompt);
+  const explicit = EXPLICIT_NAME_PATTERN.exec(written);
   if (explicit) { return sanitizeTitle(explicit[1] ?? explicit[2] ?? ''); }
-  const workflow = WORKFLOW_PROMPT_PATTERN.exec(prompt);
+  const workflow = WORKFLOW_PROMPT_PATTERN.exec(written);
   return workflow ? sanitizeTitle(`${workflow[2]}-${workflow[1]}`) : '';
 }
 
@@ -1022,17 +1229,23 @@ export function renderHookOutput(options = {}) {
   // Any other event a host config wires to this file by mistake prints nothing:
   // identity and routes belong to the prompt.
   if (event !== 'UserPromptSubmit') { return ''; }
-  const identity = resolveAgentIdentity({ env, hookInput, home });
+  const resolved = resolveAgentIdentity({ env, hookInput, home });
+  // The title is decided first: the session takes it with this prompt, so the
+  // identity line of this same prompt (often a fleet worker's only one) already
+  // names it, exactly as the next prompt reads it back (`nameSource: hook`).
+  const title = resolved.harness === 'claude-code'
+    ? proposeSessionTitle({ prompt: text(hookInput.prompt), identity: resolved, handle: text(env.ORCA_TERMINAL_HANDLE) })
+    : '';
+  const identity = title
+    ? { ...resolved, sessionName: title, nameSource: 'hook', label: sessionLabel({ sessionName: title, nameSource: 'hook', sessionId: resolved.sessionId }) }
+    : resolved;
   const prompt = options.prompt ?? (event === 'UserPromptSubmit' ? text(hookInput.prompt) : undefined);
   const context = agentContextLines({ ...options, env, hookInput, home, identity, prompt }).join('\n');
   if (identity.harness !== 'claude-code' && identity.harness !== 'codex') {
     return context;
   }
   const hookSpecificOutput = { hookEventName: event, additionalContext: context };
-  if (identity.harness === 'claude-code' && event === 'UserPromptSubmit') {
-    const title = proposeSessionTitle({ prompt: text(hookInput.prompt), identity });
-    if (title) { hookSpecificOutput.sessionTitle = title; }
-  }
+  if (title) { hookSpecificOutput.sessionTitle = title; }
   return `${JSON.stringify({ hookSpecificOutput })}\n`;
 }
 

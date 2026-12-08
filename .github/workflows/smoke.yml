@@ -87,14 +87,14 @@ jobs:
 
     steps:
       - name: Checkout Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Install Dependencies
         run: bun install
@@ -119,9 +119,16 @@ jobs:
         if: always() && env.AUTO_SYNC == 'true' && (env.TMS_PROVIDER != 'xray' || env.STP_EXECUTION_KEY != '')
         run: bun run test:sync
 
-      - name: Upload Allure Results
+      # Nothing is uploaded unless this passed: the artifact is what the published report is
+      # built from. It knows only the secrets this job holds.
+      - name: Scrub Secrets From Allure Attachments
+        id: scrub
         if: always()
-        uses: actions/upload-artifact@v4
+        run: bun --no-env-file scripts/launch.ts --warn bun cli/oneshot-report/scrub.ts --results allure-results
+
+      - name: Upload Allure Results
+        if: always() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-allure-results
           path: allure-results/
@@ -129,7 +136,7 @@ jobs:
 
       - name: Upload Test Results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-test-results
           path: test-results/
@@ -137,7 +144,7 @@ jobs:
 
       - name: Upload Failure Evidence
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-failure-evidence
           path: |
@@ -176,10 +183,10 @@ jobs:
       # Full repo checkout: the report is generated with the repo's own
       # allurerc.mjs + allure devDependency (identical to local runs).
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get Allure History
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: gh-pages
           path: gh-pages
@@ -187,7 +194,8 @@ jobs:
         continue-on-error: true
 
       - name: Download Smoke Test Artifacts
-        uses: actions/download-artifact@v4
+        id: download_results
+        uses: actions/download-artifact@v8
         with:
           name: smoke-allure-results
           path: smoke-artifacts/allure-results
@@ -196,7 +204,14 @@ jobs:
       - name: Check Allure Results
         id: check_allure
         shell: bash
+        env:
+          DOWNLOAD_OUTCOME: ${{ steps.download_results.outcome }}
         run: |
+          # continue-on-error above lets a skipped test job pass; it also hides a
+          # download-artifact v8 digest mismatch, so a failed download is named here.
+          if [ "$DOWNLOAD_OUTCOME" = "failure" ]; then
+            echo "::warning title=Artifact not downloaded::smoke-allure-results was not downloaded: absent, or its digest did not match the upload. See the Download step log."
+          fi
           if [ -d "smoke-artifacts/allure-results" ] && [ -n "$(ls -A smoke-artifacts/allure-results 2>/dev/null)" ]; then
             echo "Allure results found."
             echo "has_results=true" >> $GITHUB_OUTPUT
@@ -207,9 +222,9 @@ jobs:
 
       - name: Setup Bun
         if: steps.check_allure.outputs.has_results == 'true'
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Install Dependencies
         if: steps.check_allure.outputs.has_results == 'true'
@@ -231,6 +246,9 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          # Used only when this run bootstraps gh-pages (no gh-pages checkout yet):
+          # publish-allure-pages.ts hands it to git push through the environment.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$PORTAL_URL" ]; then
             bun scripts/ci/publish-allure-portal.ts \

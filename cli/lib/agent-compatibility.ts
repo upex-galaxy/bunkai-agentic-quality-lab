@@ -21,11 +21,12 @@
 
 import type { Stats } from 'node:fs';
 import type { Harness, HarnessSelection } from './harness-selection.ts';
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 
 import { isAbsolute, join, normalize, relative, resolve } from 'node:path';
-import { validateEslintBlockWiring, validateHookCompatibility, validateMcpParityFindings } from './agent-compatibility-contracts.ts';
+import { validateEslintBlockWiring, validateHookCompatibility, validateMcpParityFindings, validateOxlintWiring } from './agent-compatibility-contracts.ts';
 import { declaredHarnesses, skippedHarnessNotes } from './harness-selection.ts';
+import { readSecretValues, redactAll } from './ui/redaction.ts';
 
 export const CLAUDE_INSTRUCTIONS_SHIM = '@AGENTS.md\n';
 
@@ -128,15 +129,24 @@ export const COMPATIBILITY_GROUP_LABEL: Record<CompatibilityErrorGroup, string> 
   alias: 'Claude skills alias (.claude/skills)',
   commands: 'Commands shadowing a skill (.claude/commands, .opencode/commands)',
   hooks: 'Hook adapters',
-  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml)',
-  lint: 'Lint config wiring (eslint.config.js <- eslint.config.base.js)',
+  mcp: 'MCP parity (.mcp.json, opencode.jsonc, .codex/config.toml, .pi/mcp.json)',
+  lint: 'Lint config wiring (eslint.config.js <- eslint.config.base.js, .oxlintrc.json <- .oxlintrc.base.json)',
 };
+
+/**
+ * The files named by the "file missing" errors: what a declared harness lacks.
+ * `agents:compat` cannot make them; `bun sync` delivers what upstream ships.
+ */
+export function missingHarnessFiles(errors: readonly string[]): string[] {
+  const found = errors.flatMap(error => /^(?:Hook compatibility file missing|MCP config missing for \w+): (\S+)/.exec(error)?.[1] ?? []);
+  return [...new Set(found)];
+}
 
 /** Classify one error message by its wording (the messages are ours). */
 export function compatibilityErrorGroup(message: string): CompatibilityErrorGroup {
   // An MCP config error names its file even when the parser's message lacks
   // the word (e.g. a placeholder Codex refuses).
-  if (/\bMCP\b|\.mcp\.json|opencode\.jsonc|\.codex\/config\.toml/.test(message)) { return 'mcp'; }
+  if (/\bMCP\b|\.mcp\.json|opencode\.jsonc|\.codex\/config\.toml|\.pi\/mcp\.json/.test(message)) { return 'mcp'; }
   if (/command shadows skill/i.test(message)) { return 'commands'; }
   if (/skills alias|\.claude\/skills/i.test(message)) { return 'alias'; }
   if (/hook/i.test(message)) { return 'hooks'; }
@@ -214,6 +224,23 @@ function resolvesToCanonical(
     : resolve(join(linkPath, '..'), actualTarget);
   const fold = (path: string): string => normalize(path).toLowerCase();
   return fold(resolvedTarget) === fold(resolve(canonicalTarget));
+}
+
+function holdsForeignFiles(linkPath: string, canonicalSkills: string): boolean {
+  if (!existsSync(linkPath)) { return false; }
+  const linked = statSync(linkPath);
+  const store = statSync(canonicalSkills);
+  if (!linked.isDirectory() || (linked.dev === store.dev && linked.ino === store.ino)) { return false; }
+  return readdirSync(linkPath).some(name => !OS_METADATA_FILES.has(name));
+}
+
+// The installer prints only the lines after the first one.
+function foreignAliasRefusal(target: string, platform: NodeJS.Platform): string {
+  const unlink = platform === 'win32' ? 'rmdir .claude\\skills' : 'rm .claude/skills';
+  return [
+    'Refusing to replace .claude/skills because it links to a folder that holds files.',
+    `.claude/skills was left linked to ${target}. To get the generated alias: put every skill you still need under .agents/skills (a folder, or a link to its checkout), remove only the link with \`${unlink}\`, then run \`bun run agents:compat\`.`,
+  ].join('\n');
 }
 
 function lstatIfPresent(path: string): Stats | null {
@@ -410,19 +437,24 @@ export function checkAgentCompatibility(
     errors.push(...mcp.errors);
     warnings.push(...mcp.warnings);
     errors.push(...validateEslintBlockWiring(paths.root));
+    errors.push(...validateOxlintWiring(paths.root));
   }
   catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
   }
 
-  const result = (status: CompatibilityCheck['alias']['status']): CompatibilityCheck => ({
-    ok: errors.length === 0,
-    errors,
-    warnings,
-    notes,
-    harnesses,
-    alias: { path: paths.claudeSkills, target, type, status },
-  });
+  const result = (status: CompatibilityCheck['alias']['status']): CompatibilityCheck => {
+    const values = readSecretValues(paths.root);
+    const clean = (lines: string[]): string[] => lines.map(line => redactAll(line, values));
+    return {
+      ok: errors.length === 0,
+      errors: clean(errors),
+      warnings: clean(warnings),
+      notes: clean(notes),
+      harnesses,
+      alias: { path: paths.claudeSkills, target, type, status },
+    };
+  };
 
   if (!usesClaude) { return result('not-used'); }
 
@@ -534,6 +566,9 @@ export function repairClaudeSkillsAlias(
       return { path: paths.claudeSkills, target, type, status: 'valid' };
     }
 
+    if (holdsForeignFiles(paths.claudeSkills, paths.canonicalSkills)) {
+      throw new Error(foreignAliasRefusal(actualTarget, platform));
+    }
     unlinkSync(paths.claudeSkills);
     status = 'repaired';
   }

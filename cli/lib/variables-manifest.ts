@@ -256,11 +256,6 @@ export const VAR_MANIFEST: VarSpec[] = [
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
     note: 'Local test user password (project-under-test example: rename or delete when adapting). Read by config.testUser, which fails by name when empty. CI secret in the suite workflows.',
-    // A password is always a string. Without this, varlock infers the type from
-    // the value and an all-digit password becomes a `number`, which it then
-    // refuses to mark sensitive (it cannot redact a non-string) and the whole
-    // env fails validation for every command that loads it.
-    schema: { type: 'string' },
   },
   {
     name: 'STAGING_USER_EMAIL',
@@ -284,9 +279,6 @@ export const VAR_MANIFEST: VarSpec[] = [
     critical: false,
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
     note: 'Staging test user password (project-under-test example: rename or delete when adapting). Read by config.testUser, which fails by name when empty. CI secret in the suite workflows.',
-    // Same reason as LOCAL_USER_PASSWORD: a password is a string, and an
-    // all-digit one must not be inferred as a number.
-    schema: { type: 'string' },
   },
 
   // --- Xray (TMS, optional) ---
@@ -956,7 +948,7 @@ export function validateVarManifest(manifest: readonly VarSpec[] = VAR_MANIFEST)
         throw new VarManifestError(`Var '${spec.name}' has invalid 'required' (expected boolean | { ifEnv }).`);
       }
       const clause = spec.required.ifEnv;
-      if (typeof clause !== 'string' || !clause.includes('=') || clause.indexOf('=') === 0) {
+      if (typeof clause !== 'string' || !clause.includes('=') || clause.startsWith('=')) {
         throw new VarManifestError(
           `Var '${spec.name}' has malformed 'required.ifEnv' (expected 'KEY=VALUE'): '${String(clause)}'.`,
         );
@@ -1021,7 +1013,7 @@ export function validateVarManifest(manifest: readonly VarSpec[] = VAR_MANIFEST)
       const { required, type, example, docs, default: dflt } = spec.schema;
       if (required !== undefined && typeof required !== 'boolean') {
         const clause = (required as VarRequiredIfEnv | null)?.ifEnv;
-        if (typeof clause !== 'string' || !clause.includes('=') || clause.indexOf('=') === 0) {
+        if (typeof clause !== 'string' || !clause.includes('=') || clause.startsWith('=')) {
           throw new VarManifestError(`Var '${spec.name}' has malformed 'schema.required' (expected boolean | { ifEnv: 'KEY=VALUE' }).`);
         }
       }
