@@ -1,22 +1,10 @@
-/**
- * KATA Architecture - Layer 2: UI Base Component
- *
- * UiBase is the base class for all UI components.
- * Extends TestContext to inherit Playwright drivers and configuration.
- *
- * IMPORTANT: Use Playwright's native API directly (this.page).
- * Playwright auto-waits before every action - no wrappers needed.
- */
-
-import type { Page, Request, Response } from '@playwright/test';
+import type { Locator, Page, Request, Response } from '@playwright/test';
 import type { TestContextOptions } from '@TestContext';
 
+import { expect } from '@playwright/test';
 import { TestContext } from '@TestContext';
 import { attachRequestResponseToAllure } from '@utils/allure';
-
-// ============================================
-// Types
-// ============================================
+import { env } from '@variables';
 
 export interface InterceptedData<TRequest = unknown, TResponse = unknown> {
   url: string
@@ -29,31 +17,19 @@ export interface InterceptedData<TRequest = unknown, TResponse = unknown> {
 }
 
 export interface InterceptResponseArgs {
-  /** URL pattern to match (string glob or RegExp) */
   urlPattern: string | RegExp
-  /** Async function that triggers the request (e.g., button click) */
   action: () => Promise<void>
-  /** Timeout in milliseconds (default: 30000) */
   timeout?: number
-  /** Whether to attach request/response to Allure (default: true) */
   attachToAllure?: boolean
 }
 
 export interface WaitForResponseArgs {
-  /** URL pattern to match (string glob or RegExp) */
   urlPattern: string | RegExp
-  /** Timeout in milliseconds (default: 30000) */
   timeout?: number
-  /** Whether to attach request/response to Allure (default: true) */
   attachToAllure?: boolean
 }
 
-// ============================================
-// UI Base Class
-// ============================================
-
 export class UiBase extends TestContext {
-  /** Base URL from config - use with buildUrl() for full URLs */
   readonly baseUrl: string;
 
   constructor(options: TestContextOptions) {
@@ -61,14 +37,6 @@ export class UiBase extends TestContext {
     this.baseUrl = this.config.baseUrl;
   }
 
-  // ============================================
-  // Page Accessor with Validation
-  // ============================================
-
-  /**
-   * Get Playwright Page instance.
-   * Throws if page is not available (e.g., in API-only tests).
-   */
   get page(): Page {
     if (!this._page) {
       throw new Error(
@@ -79,41 +47,50 @@ export class UiBase extends TestContext {
     return this._page;
   }
 
-  // ============================================
-  // URL Helpers
-  // ============================================
-
-  /**
-   * Build full URL from path using config baseUrl.
-   * Useful when you need the full URL string (e.g., logging, assertions).
-   *
-   * NOTE: For page.goto(), use relative paths directly - Playwright's baseURL handles it.
-   *
-   * @example
-   * const url = this.buildUrl('/signup'); // https://app.example.com/signup
-   */
   buildUrl(path: string): string {
     const base = this.baseUrl.replace(/\/$/, '');
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     return `${base}${cleanPath}`;
   }
 
-  // ============================================
-  // Response Interception Helpers
-  // ============================================
+  // fill() writes the value into its step title and error log, which reach the published report; evaluate() writes neither.
+  async fillSecret(field: Locator, value: string): Promise<void> {
+    await this.refuseTracedCredential();
+    await expect(field).toBeVisible();
+    await expect(field).toBeEditable();
+    await field.evaluate((element, secret) => {
+      if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) {
+        throw new TypeError('fillSecret() needs an input or a textarea');
+      }
+      const prototype = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+      element.focus();
+      // The native setter is what lets a framework-controlled input see the change.
+      Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(element, secret);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+  }
 
-  /**
-   * Wait for a response matching the URL pattern and capture request/response data.
-   * Triggers the action and waits for the response.
-   * Attaches both to Allure for debugging.
-   *
-   * @example
-   * // Intercept login response
-   * const { responseBody } = await this.interceptResponse<LoginPayload, TokenResponse>({
-   *   urlPattern: /\/auth\/login/,
-   *   action: async () => await this.page.locator('button[type="submit"]').click(),
-   * });
-   */
+  // A trace holds the typed value and travels inside the published report. start() fails only while one records.
+  private async refuseTracedCredential(): Promise<void> {
+    const { tracing } = this.page.context();
+    try {
+      await tracing.start();
+    }
+    catch (error) {
+      if (!String(error).includes('already started')) {
+        throw error;
+      }
+      const message = 'fillSecret() types a credential while a trace records. Add test.use({ trace: \'off\' }) at the top of this spec file.';
+      if (env.isCI) {
+        throw new Error(message);
+      }
+      console.warn(`⚠️ ${message} CI refuses this run.`);
+      return;
+    }
+    await tracing.stop();
+  }
+
   async interceptResponse<TRequest = unknown, TResponse = unknown>(
     args: InterceptResponseArgs,
   ): Promise<InterceptedData<TRequest, TResponse>> {
@@ -125,14 +102,11 @@ export class UiBase extends TestContext {
       { timeout },
     );
 
-    // Trigger the action that causes the request
     await action();
 
-    // Wait for the response
     const response = await responsePromise;
     const request = response.request();
 
-    // Parse bodies
     const requestBody = this.parseRequestBody<TRequest>(request);
     const responseBody = await this.parseResponseBody<TResponse>(response);
 
@@ -146,11 +120,9 @@ export class UiBase extends TestContext {
       response,
     };
 
-    // Log interception
     const endpoint = response.url().split('?')[0];
     console.log(`---- Intercepted ${request.method()} ${response.status()} - ${endpoint}`);
 
-    // Attach to Allure for debugging
     if (attachToAllure) {
       await attachRequestResponseToAllure({
         url: response.url(),
@@ -163,18 +135,6 @@ export class UiBase extends TestContext {
     return interceptedData;
   }
 
-  /**
-   * Wait for a response matching the URL pattern without triggering an action.
-   * Useful when the request is already in flight or will be triggered elsewhere.
-   *
-   * @example
-   * // Start some action
-   * await this.page.locator('button').click();
-   * // Wait for the response
-   * const { responseBody } = await this.waitForApiResponse<void, DataResponse>({
-   *   urlPattern: /\/api\/data/,
-   * });
-   */
   async waitForApiResponse<TRequest = unknown, TResponse = unknown>(
     args: WaitForResponseArgs,
   ): Promise<InterceptedData<TRequest, TResponse>> {
@@ -187,7 +147,6 @@ export class UiBase extends TestContext {
 
     const request = response.request();
 
-    // Parse bodies
     const requestBody = this.parseRequestBody<TRequest>(request);
     const responseBody = await this.parseResponseBody<TResponse>(response);
 
@@ -201,11 +160,9 @@ export class UiBase extends TestContext {
       response,
     };
 
-    // Log interception
     const endpoint = response.url().split('?')[0];
     console.log(`---- Intercepted ${request.method()} ${response.status()} - ${endpoint}`);
 
-    // Attach to Allure for debugging
     if (attachToAllure) {
       await attachRequestResponseToAllure({
         url: response.url(),
@@ -218,26 +175,14 @@ export class UiBase extends TestContext {
     return interceptedData;
   }
 
-  // ============================================
-  // Private Helpers
-  // ============================================
-
-  /**
-   * Check if URL matches the given pattern.
-   * Supports glob-like patterns: ** matches any path, * matches any segment
-   */
   private matchesPattern(url: string, pattern: string | RegExp): boolean {
     if (pattern instanceof RegExp) {
       return pattern.test(url);
     }
-    // Convert glob-like pattern to regex
     const regexPattern = pattern.replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*');
     return new RegExp(regexPattern).test(url);
   }
 
-  /**
-   * Parse request body from Playwright Request
-   */
   private parseRequestBody<T>(request: Request): T | null {
     try {
       const postData = request.postData();
@@ -251,9 +196,6 @@ export class UiBase extends TestContext {
     return null;
   }
 
-  /**
-   * Parse response body from Playwright Response
-   */
   private async parseResponseBody<T>(response: Response): Promise<T | null> {
     try {
       return (await response.json()) as T;

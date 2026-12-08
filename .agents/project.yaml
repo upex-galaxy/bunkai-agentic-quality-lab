@@ -128,6 +128,7 @@ updater:
   # call and document the step mutations the Xray server defines (removeTestStep, and
   # updateTestStep returning warnings); upstream still ships deleteTestStep.
   # .vscode/settings.json keeps the project's editor preferences.
+  # scripts/launch.ts neutralizes retired keys that .env still assigns (fd3e7740).
   protected_paths: [
       scripts/sync-jira-issues.ts,
       scripts/build-skill-registry.ts,
@@ -136,6 +137,7 @@ updater:
       cli/xray/commands/test.ts,
       .agents/skills/xray-cli/references/graphql-api.md,
       .vscode/settings.json,
+      scripts/launch.ts,
     ] # e.g. [scripts/lint-vars.ts, .agents/skills/acli/SKILL.md]
   # Upstream deny rules this project does NOT want appended to `.claude/settings.json`.
   # An entry listed here, by its exact text, is left out and reported as declined. Read
@@ -362,6 +364,8 @@ harnesses: [claude, opencode, codex] # e.g. [claude]
 qa:
   formal_blocked_gate: true # When true and the substrate exposes a `blocked` story status, FAILED stories dispatch `defect_reported` (in_test -> blocked). When false (or no `blocked` slug), the skill leaves the story in `in_test` with the linked bug — non-strict fallback. See sprint-testing/references/sprint-orchestration.md Briefing 4 Step 5.
   qa_artifact_label: qa-process # Label applied to every QA process epic (master_test_plan_epic, test_repository_epic, test_artifacts_epic, defect_epic) so tooling (scripts/sync-jira-issues.ts) can tell a QA bucket apart from a product epic. See agentic-qa-core/references/defect-management-doctrine.md.
+  deferral:
+    label: not-fully-tested
   # QA process epics — buckets that hold QA artifacts so they never pollute product epics/roadmap.
   # FOUR QA-process epics form the QA-governance cluster: Test Plans parent to `master_test_plan_epic`;
   # Test (TC) issues parent to `test_repository_epic`; Test Executions/Preconditions/Test Sets parent to
@@ -436,7 +440,10 @@ environments:
 # Read directly by cli/lib/sprint-source/config.ts (not a {{VAR}} source).
 board:
   source: auto # follows testing.tms_cli (bun xray -> jira-xray)
+  tickets_file: .context/sprint/tickets.yaml
   jql: 'project = BK AND sprint in openSprints() AND issuetype in (Story, "Tech Story")'
+  bug_jql: null
+  ticket_key_pattern: null
   timezone: null # IANA zone for the timeline (e.g. America/Santiago); null = UTC
   statuses:
     tickets:
@@ -461,3 +468,6 @@ board:
     - { name: Benjamin Segovia, role: qa, language: es }
   evidence:
     allowed_hosts: [claude.ai]
+  brand:
+    name: null
+    logo: null

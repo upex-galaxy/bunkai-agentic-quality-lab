@@ -1,6 +1,6 @@
 # Skill Registry (auto-generated)
 
-> Generated: `2026-12-08T20:48:44.995Z`
+> Generated: `2026-12-08T23:05:12.454Z`
 > Generator: `bun scripts/build-skill-registry.ts`
 > Protocol: `.agents/skills/agentic-qa-core/references/skill-resolver.md`
 
@@ -8,7 +8,7 @@ This file is the per-session compact-rules cache for the Skill Resolver protocol
 The orchestrator copies one or more `## Skill: <slug>` blocks below into every subagent briefing under `## Project Standards (auto-resolved)`.
 Subagents trust those compact rules and only read the full SKILL.md when explicitly instructed.
 
-Skills indexed: 33
+Skills indexed: 30
 
 ---
 ## Skill: acli
@@ -444,53 +444,6 @@ Skills indexed: 33
 
 ---
 
-## Skill: playwright-best-practices
-
-> ⚠ LOW-CONFIDENCE (extraction strategy B): bullets scraped without context — read the full SKILL.md before relying on any rule below.
-
-**Purpose**: Use when writing Playwright tests, fixing flaky tests, debugging failures, implementing Page Object Model, configuring CI/CD, optimizing...
-
-**Compact Rules**:
-- **Run tests**: `npx playwright test --reporter=list`
-- **If tests fail**:
-- Review error output and trace (`npx playwright show-trace`)
-- Fix locators, waits, or assertions
-- Re-run tests
-- **Only proceed when all tests pass**
-- **Run multiple times** for critical tests: `npx playwright test --repeat-each=5`
-
-**Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
-
-> Source: `.agents/skills/playwright-best-practices/SKILL.md` · phase: `unknown` · kind: `unknown` · extraction strategy: B
-
----
-
-## Skill: playwright-cli
-
-> ⚠ LOW-CONFIDENCE (extraction strategy B): bullets scraped without context — read the full SKILL.md before relying on any rule below.
-
-**Purpose**: Automate browser interactions, test web pages and work with Playwright tests.
-
-**Compact Rules**:
-- Page URL: https://example.com/
-- Page Title: Example Domain
-- **Running and Debugging Playwright tests** [references/playwright-tests.md](playwright-cli/references/playwright-tests.md)
-- **Request mocking** [references/request-mocking.md](playwright-cli/references/request-mocking.md)
-- **Running Playwright code** [references/running-code.md](playwright-cli/references/running-code.md)
-- **Browser session management** [references/session-management.md](playwright-cli/references/session-management.md)
-- **Spec-driven testing (plan / generate / heal)** [references/spec-driven-testing.md](playwright-cli/references/spec-driven-testing.md)
-- **Storage state (cookies, localStorage)** [references/storage-state.md](playwright-cli/references/storage-state.md)
-- **Test generation** [references/test-generation.md](playwright-cli/references/test-generation.md)
-- **Tracing** [references/tracing.md](playwright-cli/references/tracing.md)
-- **Video recording** [references/video-recording.md](playwright-cli/references/video-recording.md)
-- **Inspecting element attributes** [references/element-attributes.md](playwright-cli/references/element-attributes.md)
-
-**Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
-
-> Source: `.agents/skills/playwright-cli/SKILL.md` · phase: `unknown` · kind: `unknown` · extraction strategy: B
-
----
-
 ## Skill: pr-review-lead
 
 **Purpose**: Reviews a colleague's test-automation pull request as a QA lead, citing doctrine or code for every finding.
@@ -597,36 +550,6 @@ Skills indexed: 33
 **Read full SKILL.md when**: driving the CI commands, applying the GO/CAUTION/NO-GO scoring table, resolving a borderline classification, wiring the TMS artifacts, or writing the report.
 
 > Source: `.agents/skills/regression-testing/SKILL.md` · phase: `unknown` · kind: `workflow` · stage owner · extraction strategy: A
-
----
-
-## Skill: resend-cli
-
-> ⚠ LOW-CONFIDENCE (extraction strategy B): bullets scraped without context — read the full SKILL.md before relying on any rule below.
-
-**Purpose**: Operate the Resend platform from the terminal — send emails (including React Email .tsx templates via --react-email), manage domains, con...
-
-**Compact Rules**:
-- Supply ALL required flags. The CLI will NOT prompt when stdin is not a TTY.
-- Pass `--quiet` (or `-q`) to suppress spinners and status messages.
-- Exit `0` = success, `1` = error.
-- Error JSON goes to stderr, success JSON goes to stdout:
-- Use `--api-key` or `RESEND_API_KEY` env var. Never rely on interactive login.
-- All `delete`/`rm` commands require `--yes` in non-interactive mode.
-- **Sending or reading emails** → [references/emails.md](resend-cli/references/emails.md)
-- **Setting up or verifying a domain** → [references/domains.md](resend-cli/references/domains.md)
-- **Managing API keys** → [references/api-keys.md](resend-cli/references/api-keys.md)
-- **Creating or sending broadcasts** → [references/broadcasts.md](resend-cli/references/broadcasts.md)
-- **Managing contacts, segments, or topics** → [references/contacts.md](resend-cli/references/contacts.md), [references/segments.md](resend-cli/references/segments.md), [references/topics.md](resend-cli/references/topics.md)
-- **Defining contact properties** → [references/contact-properties.md](resend-cli/references/contact-properties.md)
-- **Working with templates** → [references/templates.md](resend-cli/references/templates.md)
-- **Viewing API request logs** → [references/logs.md](resend-cli/references/logs.md)
-- **Creating automations or sending events** → [references/automations.md](resend-cli/references/automations.md)
-- (truncated — read full SKILL.md for the rest)
-
-**Read full SKILL.md when**: the compact rules above are insufficient (e.g. novel scenario, debugging, or the briefing tells you to load the full skill).
-
-> Source: `.agents/skills/resend-cli/SKILL.md` · phase: `unknown` · kind: `unknown` · extraction strategy: B
 
 ---
 
