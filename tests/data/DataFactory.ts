@@ -74,6 +74,14 @@ export class DataFactory {
     return `${prefix}-${this.uniqueId()}`;
   }
 
+  static createUnknownUuid(): string {
+    return faker.string.uuid();
+  }
+
+  static createInvalidBearerToken(): string {
+    return faker.string.alphanumeric(32);
+  }
+
   // ============================================
   // PROJECT-SPECIFIC (Bunkai TMS)
   // ============================================

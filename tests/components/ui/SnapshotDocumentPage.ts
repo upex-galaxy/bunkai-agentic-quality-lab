@@ -48,7 +48,7 @@ export class SnapshotDocumentPage extends UiBase {
     try {
       const page = await context.newPage();
       await page.goto(this.toFileUrl(filePath));
-      const heading = await page.locator('h1').first().textContent();
+      const heading = await page.getByRole('heading', { level: 1 }).textContent();
       return heading?.trim() ?? '';
     }
     finally {
@@ -94,7 +94,7 @@ export class SnapshotDocumentPage extends UiBase {
       // follow-up. `.snap-table` is the chain content itself; h1 and footer
       // ARE real elements here (unlike the live app's title, which is a span).
       await expect(page.locator('.snap-table')).toBeVisible({ timeout: 10000 });
-      await expect(page.locator('h1').first()).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('footer')).toBeVisible();
 
       expect(externalRequestCount).toBe(0);

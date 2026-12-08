@@ -45,9 +45,7 @@ test.describe('BK-258: Open-bugs API contract', { tag: ['@regression'] }, () => 
       expect(Object.keys(byDefaultPat.by_severity).sort()).toEqual(['P1', 'P2', 'P3', 'P4']);
       const matchesFirstSnapshot = [byMintedPat, byCookie].every(body => isDeepStrictEqual(body, byDefaultPat));
       const matchesFinalSnapshot = [byDefaultPat, byMintedPat, byCookie].every(body => isDeepStrictEqual(body, finalSnapshot));
-      if (!matchesFirstSnapshot) {
-        expect(matchesFinalSnapshot, 'credentials disagree and the bodies do not match the final re-read either').toBe(true);
-      }
+      expect(matchesFirstSnapshot || matchesFinalSnapshot, 'credentials disagree and the bodies do not match the final re-read either').toBe(true);
     }
     finally {
       await pat.revoke();
