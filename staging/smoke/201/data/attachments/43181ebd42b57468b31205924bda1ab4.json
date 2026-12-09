@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "27157c53-4afd-4371-8917-532d168925f7",
+    "title": "[BK-258 QA] trucido accendo appello tubineus",
+    "atc_id": null,
+    "module": {
+      "id": "096e47aa-59fc-491e-af6d-a264fcb268e3",
+      "name": "BK258 Module 1796824762991-aIqY9b",
+      "path": "bk258-module-1796824762991-aiqy9b",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "096e47aa-59fc-491e-af6d-a264fcb268e3",
+    "created_at": "2026-12-09T13:59:23.911464+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "72918ec7-efe7-4fb3-a97b-d88b82220980",
+    "updated_at": "2026-12-09T13:59:23.911464+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

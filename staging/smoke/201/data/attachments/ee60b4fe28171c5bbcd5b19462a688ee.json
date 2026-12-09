@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "f1777618-7e1d-43ff-a368-ea5cd5792756",
+    "title": "[BK-258 QA] vulariter denego consuasor argumentum",
+    "atc_id": null,
+    "module": {
+      "id": "fd8a7e8c-3068-4cc5-b677-ceb5e65e0118",
+      "name": "BK258 Module 1796824787653-CdeFI8",
+      "path": "bk258-module-1796824787653-cdefi8",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P2",
+    "module_id": "fd8a7e8c-3068-4cc5-b677-ceb5e65e0118",
+    "created_at": "2026-12-09T13:59:49.285914+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "06ea1f28-dd2c-4335-8722-33865342709e",
+    "updated_at": "2026-12-09T13:59:49.695572+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
