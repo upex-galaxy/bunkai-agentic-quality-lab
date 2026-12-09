@@ -21,17 +21,11 @@ test.describe('BK-112: Dashboard', { tag: ['@critical'] }, () => {
    * This test verifies that the authenticated session from e2e-setup
    * is correctly loaded and allows access to protected pages.
    */
-  test('BK-112: should load dashboard with authenticated session', async ({ page }) => {
-    // Navigate to home/dashboard - should work because we're authenticated
-    await page.goto('/');
+  test('BK-112: should load dashboard with authenticated session', async ({ ui }) => {
+    await ui.home.open();
 
-    // Verify we're NOT redirected to login (would happen if not authenticated)
-    await expect(page).not.toHaveURL(/.*\/login.*/);
-
-    // Verify the page loaded successfully
-    // The exact content will depend on the application's dashboard implementation
-    // For now, we just verify we're on a valid page and not an error page
-    await expect(page).toHaveTitle(/.+/); // Page has a title
+    await expect(ui.home.page).not.toHaveURL(/.*\/login.*/);
+    await expect(ui.home.page).toHaveTitle(/.+/);
   });
 
   /**

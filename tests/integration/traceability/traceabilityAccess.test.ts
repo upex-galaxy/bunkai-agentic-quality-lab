@@ -10,14 +10,13 @@
  * .context/reports/adapt-framework-plan.md's Known gaps).
  */
 
-import { faker } from '@faker-js/faker';
 import { test } from '@TestFixture';
 
 test.describe('BK-50: Traceability export - unauthenticated access', { tag: ['@critical'] }, () => {
   test('BK-50: should reject the traceability request with 401 given an unauthenticated API caller', async ({ api }) => {
     await api.traceability.expectUnauthenticatedRejection({
-      projectId: faker.string.uuid(),
-      userStoryId: faker.string.uuid(),
+      projectId: api.data.createUnknownUuid(),
+      userStoryId: api.data.createUnknownUuid(),
     });
   });
 });

@@ -63,8 +63,7 @@ test.describe('BK-50: Traceability export snapshot', { tag: ['@critical'] }, () 
     // <h1>; that's a different page and SnapshotDocumentPage's own h1 check
     // is correct as-is.
     const originalTitle = await ui.traceability.page
-      .locator('[data-testid="traceability-story-head"] span')
-      .first()
+      .locator('[data-testid="traceability-story-head"] > span.font-semibold')
       .textContent() ?? '';
 
     // T0 MUST be exported before mutateStoryTitleAndRestore runs: that helper
