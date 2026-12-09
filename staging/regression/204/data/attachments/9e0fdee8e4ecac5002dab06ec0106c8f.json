@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "7e80236b-56b7-41dc-86dd-d15769a72f40",
+    "title": "[BK-258 QA] vesper tero quo summopere",
+    "atc_id": null,
+    "module": {
+      "id": "62715fc8-f8a8-4ffe-aa24-046e2e027298",
+      "name": "BK258 Module 1796810121845-nnjlHc",
+      "path": "bk258-module-1796810121845-nnjlhc",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "62715fc8-f8a8-4ffe-aa24-046e2e027298",
+    "created_at": "2026-12-09T09:55:22.763104+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "21c224f9-8ba0-4ea4-a5d8-935a73b28bed",
+    "updated_at": "2026-12-09T09:55:22.763104+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

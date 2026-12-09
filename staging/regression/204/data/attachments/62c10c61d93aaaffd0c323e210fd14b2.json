@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "b7e5fd49-4cab-4325-986c-4a96c6b5e0ae",
+    "title": "[BK-258 QA] amissio animus terror amplexus",
+    "atc_id": null,
+    "module": {
+      "id": "66ec91b4-9ed7-48b6-95c8-e7994b874fe7",
+      "name": "BK258 Module 1796810156385-VaCMDo",
+      "path": "bk258-module-1796810156385-vacmdo",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "66ec91b4-9ed7-48b6-95c8-e7994b874fe7",
+    "created_at": "2026-12-09T09:55:56.991013+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c6513bb5-cfdd-4491-8799-38e735d23313",
+    "updated_at": "2026-12-09T09:55:56.991013+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "5b2ae5da-2bd4-46b5-9916-85ce37a59e9b",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

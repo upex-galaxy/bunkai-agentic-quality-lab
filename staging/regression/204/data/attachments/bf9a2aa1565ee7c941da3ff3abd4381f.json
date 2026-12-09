@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "b0f736a0-8d5e-43db-88c5-cedcfb62061a",
+    "title": "[BK-258 QA] contabesco curatio patrocinor quidem",
+    "atc_id": null,
+    "module": {
+      "id": "60b2b75c-cb88-4b65-98f1-b1c158fc8b2d",
+      "name": "BK258 Module 1796810158139-bzBrC2",
+      "path": "bk258-module-1796810158139-bzbrc2",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "60b2b75c-cb88-4b65-98f1-b1c158fc8b2d",
+    "created_at": "2026-12-09T09:55:58.866796+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "127ef729-9894-40e2-b951-86e58bc925a7",
+    "updated_at": "2026-12-09T09:55:58.866796+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "b312f9d8-2908-4476-a254-399b39b287ac",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
