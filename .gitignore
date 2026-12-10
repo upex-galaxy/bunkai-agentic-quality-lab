@@ -195,3 +195,19 @@ storage-state-*.json
 !.context/PBI/
 .agents/skills/skill-creator/
 .agents/skills/diagram-design/
+
+# ----- 2026-11-20 (sync) -----
+.direnv/
+.pi/*
+!.pi/mcp.json
+!.pi/settings.json
+!.pi/SYSTEM.md
+!.pi/APPEND_SYSTEM.md
+!.pi/extensions/
+!.pi/skills/
+!.pi/prompts/
+!.pi/themes/
+!.context/sprint/
+
+# ----- 2026-12-08 (sync) -----
+.agents/skills/dbhub/

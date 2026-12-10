@@ -65,6 +65,20 @@ orchestration:
   default_agent: claude # claude | codex | opencode
   default_model: '' # full provider model id; empty = the harness default
   default_effort: high # harness effort level when supported
+  # Tier defaults read by the fleet skills (agentic-qa-core fleet-project-profile). Upstream
+  # defaults: change them here for this project, never in the skill.
+  conductor_model: claude-opus-5-5
+  conductor_effort: high
+  subagent_model: sonnet
+  permission_modes:
+    conductor: auto
+    worker: bypass
+    subagent: inherit
+  model_overrides:
+    - topics: [security, auth, migration, rollback, architecture]
+      tier: worker
+      model: claude-opus-5-5
+      effort: high
   # WHICH orchestrator, named here instead of hardcoded in a skill. Empty
   # `orchestrator_cli` = no orchestrator on this machine: every workflow skill
   # falls back to the pasted-launch-line path and says NOTHING about it.
@@ -108,7 +122,23 @@ updater:
   # `jira_issue_type` so the localized type name "Historia" is synced as "Story".
   # scripts/build-skill-registry.ts carries another: a link copied from a community skill is
   # anchored to that skill's folder, so REGISTRY.md has no dead relative links.
-  protected_paths: [scripts/sync-jira-issues.ts, scripts/build-skill-registry.ts] # e.g. [scripts/lint-vars.ts, .agents/skills/acli/SKILL.md]
+  # cli/lib/sprint-source/jira-common.ts carries a third: the Sprint Board maps localized issue
+  # type and status names ("Historia", "Tareas por hacer") to the catalog names by their ids.
+  # cli/xray/lib/graphql.ts, cli/xray/commands/test.ts and the xray-cli graphql-api.md reference
+  # call and document the step mutations the Xray server defines (removeTestStep, and
+  # updateTestStep returning warnings); upstream still ships deleteTestStep.
+  # .vscode/settings.json keeps the project's editor preferences.
+  # scripts/launch.ts neutralizes retired keys that .env still assigns (fd3e7740).
+  protected_paths: [
+      scripts/sync-jira-issues.ts,
+      scripts/build-skill-registry.ts,
+      cli/lib/sprint-source/jira-common.ts,
+      cli/xray/lib/graphql.ts,
+      cli/xray/commands/test.ts,
+      .agents/skills/xray-cli/references/graphql-api.md,
+      .vscode/settings.json,
+      scripts/launch.ts,
+    ] # e.g. [scripts/lint-vars.ts, .agents/skills/acli/SKILL.md]
   # Upstream deny rules this project does NOT want appended to `.claude/settings.json`.
   # An entry listed here, by its exact text, is left out and reported as declined. Read
   # directly by the updater (`readDeclinedDenies` in cli/lib/updater-settings.ts), skipped
@@ -119,6 +149,145 @@ updater:
   # directly by the updater (`readDeclinedHooks` in cli/lib/updater-settings.ts), skipped
   # by vars:check.
   declined_hooks: [] # e.g. ['node "$CLAUDE_PROJECT_DIR/.agents/hooks/doc-contracts.mjs"']
+
+evidence:
+  include: []
+  static:
+    - { id: format, cmd: bun run format:check, where: [pre-push, ci] }
+    - { id: lint, cmd: bun run lint:check, where: [pre-push, ci] }
+    - { id: types, cmd: bun run types:check, where: [pre-push, ci] }
+    - { id: unit, cmd: bun test, where: [pre-push, ci] }
+    - { id: repo-gates, cmd: bun run repo:gates, where: [ci] }
+  agentic:
+    - id: board-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/sprint-board/app/**']
+    - id: gate-tests
+      kind: test-run
+      tool: bun
+      envs: [local]
+      min_depth: standard
+      cmd: bun test --pass-with-no-tests ./scripts ./cli --reporter=junit --reporter-outfile={out}/junit.xml
+      paths:
+        [
+          '.github/workflows/**',
+          '.husky/**',
+          'scripts/edd.ts',
+          'scripts/lib/edd/**',
+          'scripts/git-policy.ts',
+          '.agents/edd/**',
+          'CODEOWNERS',
+          '.agents/skills/*/evidence.yaml',
+          '**/eslint.config*',
+          'kata-eslint-plugin.js',
+          '**/tsconfig*.json',
+          '**/.prettierrc*',
+          '**/prettier.config.*',
+          '**/.prettierignore',
+          '**/.editorconfig',
+          '**/bunfig.toml',
+          '**/.oxlintrc*.json',
+          '.agents/project.yaml',
+          '**/package.json',
+          '**/package.yaml',
+        ]
+    - id: changed-specs
+      kind: test-run
+      tool: playwright
+      envs: [local, staging]
+      min_depth: standard
+      cmd: TEST_ENV={env} PLAYWRIGHT_JUNIT_OUTPUT_NAME={out}/junit.xml bun run test --reporter=junit {changed}
+      paths: ['tests/**', 'api/**', 'playwright.config.ts']
+    - id: evidence-page-screens
+      kind: screenshots
+      tool: playwright-cli
+      envs: [local]
+      min_depth: light
+      paths: ['cli/evidence-page/**']
+  depth:
+    default: none
+    rules:
+      - {
+          paths:
+            [
+              '.github/workflows/**',
+              '.husky/**',
+              'scripts/edd.ts',
+              'scripts/lib/edd/**',
+              'scripts/git-policy.ts',
+              '.agents/edd/**',
+              'CODEOWNERS',
+              '.agents/skills/*/evidence.yaml',
+              '**/eslint.config*',
+              'kata-eslint-plugin.js',
+              '**/tsconfig*.json',
+              '**/.prettierrc*',
+              '**/prettier.config.*',
+              '**/.prettierignore',
+              '**/.editorconfig',
+              '**/bunfig.toml',
+              '**/.oxlintrc*.json',
+            ],
+          depth: standard,
+        }
+      - { paths: ['**/*.md', 'docs/**', '.agents/instructions/**'], depth: none }
+      - { paths: ['.agents/skills/**'], depth: none }
+      - { paths: ['cli/sprint-board/app/**', 'cli/evidence-page/**'], depth: light }
+      - { paths: ['tests/components/**', 'tests/fixtures/**', 'playwright.config.ts'], depth: deep }
+      - { paths: ['tests/**/e2e/**', 'tests/**/integration/**'], depth: standard }
+      - { paths: ['tests/utils/**/*.test.ts'], depth: none }
+      - { paths: ['tests/**', 'api/**'], depth: standard }
+  human:
+    paths:
+      - '.github/workflows/**'
+      - '.husky/**'
+      - 'scripts/edd.ts'
+      - 'scripts/lib/edd/**'
+      - 'scripts/git-policy.ts'
+      - '.agents/edd/**'
+      - 'CODEOWNERS'
+      - '.agents/skills/*/evidence.yaml'
+      - '**/eslint.config*'
+      - 'kata-eslint-plugin.js'
+      - '**/tsconfig*.json'
+      - '**/.prettierrc*'
+      - '**/prettier.config.*'
+      - '**/.prettierignore'
+      - '**/.editorconfig'
+      - '**/bunfig.toml'
+      - '**/.oxlintrc*.json'
+    keys:
+      [
+        evidence,
+        git_strategy.strategy,
+        git_strategy.branches,
+        git_strategy.protected,
+        git_strategy.policy,
+      ]
+  review:
+    bot: null
+    max_rounds: 2
+  record:
+    artifact_retention_days: 30
+
+notify:
+  provider: none
+
+checks:
+  mcp_parity:
+    mode: strict
+    relay: {}
+    unrelayed: {}
+  hooks:
+    scope: full
+  vars_check:
+    skip_paths: []
+  docs_check:
+    include: []
+    exclude: []
 
 # Where SECRET values come from. `local` (the default) = .env / .env.local.
 # A secret manager is the ADVANCED option (ADR-0010): `bun run setup` writes the
@@ -182,7 +351,7 @@ testing:
     # false = dedicated sessions by default; pair testing only on explicit request,
     #         after one confirmation. Unattended runs never pair, whatever the value.
     # Read directly by skills (not a {{VAR}} token).
-    pair_mode: null
+    pair_mode: false
 
 # Host harnesses this project uses (ADR-0012), any of: claude, opencode, codex.
 # Every compatibility gate (agents:compat:check, setup:doctor, the installer, `bun run up`)
@@ -195,6 +364,8 @@ harnesses: [claude, opencode, codex] # e.g. [claude]
 qa:
   formal_blocked_gate: true # When true and the substrate exposes a `blocked` story status, FAILED stories dispatch `defect_reported` (in_test -> blocked). When false (or no `blocked` slug), the skill leaves the story in `in_test` with the linked bug — non-strict fallback. See sprint-testing/references/sprint-orchestration.md Briefing 4 Step 5.
   qa_artifact_label: qa-process # Label applied to every QA process epic (master_test_plan_epic, test_repository_epic, test_artifacts_epic, defect_epic) so tooling (scripts/sync-jira-issues.ts) can tell a QA bucket apart from a product epic. See agentic-qa-core/references/defect-management-doctrine.md.
+  deferral:
+    label: not-fully-tested
   # QA process epics — buckets that hold QA artifacts so they never pollute product epics/roadmap.
   # FOUR QA-process epics form the QA-governance cluster: Test Plans parent to `master_test_plan_epic`;
   # Test (TC) issues parent to `test_repository_epic`; Test Executions/Preconditions/Test Sets parent to
@@ -244,8 +415,8 @@ environments:
   local:
     web_url: 'http://localhost:3000' # Frontend URL for local env (e.g. http://localhost:3000)
     api_url: 'http://localhost:3000/api' # API base URL for local env (e.g. http://localhost:3000/api)
-    db_mcp: local-dbhub # MCP server name for local DB (e.g. myproject-local-db)
-    api_mcp: local-openapi # MCP server name for local API (e.g. myproject-local-api)
+    db_mcp: dbhub # MCP server name for local DB (e.g. myproject-local-db)
+    api_mcp: openapi # MCP server name for local API (e.g. myproject-local-api)
   qa:
     web_url: null # TODO: Frontend URL for qa env (e.g. https://qa.myproject.com)
     api_url: null # TODO: API base URL for qa env (e.g. https://api-qa.myproject.com)
@@ -254,10 +425,49 @@ environments:
   staging:
     web_url: 'https://staging-upexbunkai.vercel.app' # Frontend URL for staging env (e.g. https://staging.myproject.com)
     api_url: 'https://staging-upexbunkai.vercel.app/api' # API base URL for staging env (e.g. https://api-staging.myproject.com)
-    db_mcp: staging-dhhub # MCP server name for staging DB (e.g. myproject-staging-db)
-    api_mcp: staging-openapi # MCP server name for staging API (e.g. myproject-staging-api)
+    db_mcp: dbhub # MCP server name for staging DB (e.g. myproject-staging-db)
+    api_mcp: openapi # MCP server name for staging API (e.g. myproject-staging-api)
   production:
     web_url: null # TODO: Frontend URL for production env (e.g. https://myproject.com)
     api_url: null # TODO: API base URL for production env (e.g. https://api.myproject.com)
     db_mcp: null # TODO: MCP server name for production DB (e.g. myproject-production-db)
     api_mcp: null # TODO: MCP server name for production API (e.g. myproject-production-api)
+
+# Sprint Board (ADR-0019): live local dashboard for a sprint-testing fleet run
+# (cli/sprint-board/README.md). Statuses are WORKFLOW SLUGS from .agents/jira-workflows.json,
+# grouped in buckets; re-run `bun run jira:sync-workflows` + `bun run board:check` after a
+# workflow change. Ticket key, env, Jira host and brand name are derived from the blocks above.
+# Read directly by cli/lib/sprint-source/config.ts (not a {{VAR}} source).
+board:
+  source: auto # follows testing.tms_cli (bun xray -> jira-xray)
+  tickets_file: .context/sprint/tickets.yaml
+  jql: 'project = BK AND sprint in openSprints() AND issuetype in (Story, "Tech Story")'
+  bug_jql: null
+  ticket_key_pattern: null
+  timezone: null # IANA zone for the timeline (e.g. America/Santiago); null = UTC
+  statuses:
+    tickets:
+      not_ready: [backlog, estimation, ready_for_dev, shift_left_qa, in_progress, in_review, to_do]
+      in_test: [ready_for_qa, in_test]
+      tested: [qa_approved, ready_for_release, deployed_to_production, completed, fixed, automated]
+      blocked: [blocked]
+      dropped: [aborted]
+    bugs:
+      open: [open, in_progress, in_review, deferred]
+      fixed: [ready_for_qa]
+      resolved: [closed]
+      discarded: [cannot_reproduce, enhancement, aborted, duplicated, rejected]
+    # Xray run statuses as this instance names them ("TO DO" with a space, not the stock TODO).
+    tests:
+      PASSED: [PASSED]
+      FAILED: [FAILED]
+      NOT RUN: [TO DO, TODO, EXECUTING, ABORTED]
+      BLOCKED: [BLOCKED]
+      DEFERRED: []
+  people:
+    - { name: Benjamin Segovia, role: qa, language: es }
+  evidence:
+    allowed_hosts: [claude.ai]
+  brand:
+    name: null
+    logo: null

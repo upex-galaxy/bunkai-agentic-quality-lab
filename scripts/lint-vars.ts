@@ -44,6 +44,8 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
+import { CHECKS_KEY, matchesAny, readChecks, refusedSkipPaths, unmatchedGlobs } from '../cli/lib/check-scope.ts';
+
 // -----------------------------------------------------------------------------
 // Configuration
 // -----------------------------------------------------------------------------
@@ -83,6 +85,23 @@ const SKIP_DIRS = new Set([
   'coverage',
   '.agents', // never lint our own source-of-truth
 ]);
+
+/**
+ * Variables no skill references with `{{...}}` because code reads them straight
+ * from `project.yaml`. Each entry names the file and the text that proves it, so
+ * an entry whose consumer is gone stops suppressing and the warning returns.
+ */
+const CODE_READ_VARS: Record<string, { file: string, needle: string }> = {
+  PROVIDER: { file: 'cli/install.ts', needle: 'INSTALL_SECRETS_PROVIDER' },
+  WEBAPP_DOMAIN: { file: 'scripts/agents-setup.ts', needle: 'webapp_domain' },
+};
+
+function readByCode(name: string): boolean {
+  const reader = CODE_READ_VARS[name];
+  if (!reader) { return false; }
+  try { return readFileSync(join(REPO_ROOT, reader.file), 'utf8').includes(reader.needle); }
+  catch { return false; }
+}
 
 // Allowlist: identifiers that look like variables but are documentation strings
 // describing the syntax itself. Each entry is [variableName, fileSubstring] —
@@ -155,6 +174,10 @@ function loadDeclaredVariables(yamlPath: string): DeclaredVars {
     // `harnesses` is a top-level LIST read by the compatibility gates (ADR-0012),
     // not a {{VAR}} leaf.
     if (sectionName === 'harnesses') { continue; }
+    // `board` is read directly by cli/lib/sprint-source/config.ts (ADR-0019),
+    // not as {{VAR}} leaves: `timezone` must not become `{{TIMEZONE}}`.
+    if (sectionName === 'board') { continue; }
+    if (sectionName === CHECKS_KEY) { continue; }
     if (sectionName === 'environments') {
       // Nested: each child is an environment whose leaves are env-scoped vars.
       if (!sectionVal || typeof sectionVal !== 'object' || Array.isArray(sectionVal)) {
@@ -165,7 +188,7 @@ function loadDeclaredVariables(yamlPath: string): DeclaredVars {
         envNames.add(envName);
         const perEnv = new Set<string>();
         if (envVal && typeof envVal === 'object' && !Array.isArray(envVal)) {
-          for (const leafKey of Object.keys(envVal as Record<string, unknown>)) {
+          for (const leafKey of Object.keys(envVal)) {
             envScoped.add(leafKey.toUpperCase());
             perEnv.add(leafKey);
           }
@@ -878,21 +901,53 @@ function scanFiles(files: string[]): ScanResult {
 // Step 4 — produce report
 // -----------------------------------------------------------------------------
 
+/**
+ * A catalog that is the empty `{}` placeholder the installer writes before any
+ * sync reads as ABSENT (`null`): nothing has been synced yet, so an option or a
+ * work type it lacks says nothing about the reference. Checked against it as a
+ * real catalog, every `{{jira.<field>.<option>}}` in a shipped skill became an
+ * UNKNOWN option ERROR, and a fresh project's first commit was refused by its
+ * own pre-commit hook. A populated catalog is returned unchanged.
+ */
+export function asSyncedCatalog<T extends object>(catalog: T | null): T | null {
+  return catalog !== null && Object.keys(catalog).length === 0 ? null : catalog;
+}
+
 function main(): void {
   const declared = loadDeclaredVariables(PROJECT_YAML);
   const manifest = loadManifestSlugs(JIRA_REQUIRED_YAML);
-  const catalog = loadCatalog(JIRA_CATALOG_JSON);
-  const workflows = loadWorkflowsCatalog(JIRA_WORKFLOWS_JSON);
+  const rawCatalog = loadCatalog(JIRA_CATALOG_JSON);
+  const rawWorkflows = loadWorkflowsCatalog(JIRA_WORKFLOWS_JSON);
+  const catalog = asSyncedCatalog(rawCatalog);
+  const workflows = asSyncedCatalog(rawWorkflows);
+  // The placeholders that were read as absent: one warning each, never an error.
+  const unsyncedCatalogs = [
+    ...(rawCatalog !== null && catalog === null ? [{ file: '.agents/jira-fields.json', fix: 'bun run jira:sync-fields' }] : []),
+    ...(rawWorkflows !== null && workflows === null ? [{ file: '.agents/jira-workflows.json', fix: 'bun run jira:sync-workflows' }] : []),
+  ];
   const files = collectFiles();
   const result = scanFiles(files);
+  const checks = readChecks(REPO_ROOT);
+  const skipPaths = checks.config.varsSkipPaths;
+  const relFiles = files.map(file => relative(REPO_ROOT, file));
+  const checksErrors = [
+    ...checks.errors.varsCheck,
+    ...refusedSkipPaths(skipPaths).map(glob => `checks.vars_check.skip_paths: ${glob} covers the framework surface (AGENTS.md, .agents/instructions/, REGISTRY.md or every skill); name one skill folder, e.g. .agents/skills/<slug>/**`),
+    ...unmatchedGlobs(skipPaths, relFiles).map(glob => `checks.vars_check.skip_paths: ${glob} matches no scanned file (a folder needs /**)`),
+  ];
 
   // Bare {{VAR}} validation: must be declared either as flat or env-scoped.
   const undeclared: ProjectVarHit[] = [];
+  const skippedUndeclared: ProjectVarHit[] = [];
   const usedNames = new Set<string>();
   for (const hit of result.projectVarHits) {
     usedNames.add(hit.name);
     if (declared.flat.has(hit.name)) { continue; }
     if (declared.envScoped.has(hit.name)) { continue; }
+    if (skipPaths.length > 0 && matchesAny(skipPaths, relative(REPO_ROOT, hit.file))) {
+      skippedUndeclared.push(hit);
+      continue;
+    }
     undeclared.push(hit);
   }
 
@@ -917,7 +972,7 @@ function main(): void {
   );
   const allDeclared = new Set<string>([...declared.flat, ...declared.envScoped]);
   const declaredButUnused = [...allDeclared]
-    .filter(d => !usedNames.has(d) && !explicitlyUsedEnvScoped.has(d))
+    .filter(d => !usedNames.has(d) && !explicitlyUsedEnvScoped.has(d) && !readByCode(d))
     .sort();
 
   // --- REVERSE DIRECTION for Jira slugs -------------------------------------
@@ -1224,7 +1279,7 @@ function main(): void {
 
   const filesWithProjectHits = new Set(result.projectVarHits.map(h => h.file)).size;
 
-  const totalErrors = undeclared.length + invalidExplicitEnv.length + invalidJiraHits.length + workTypeIssues.length + linkTypeIssues.length;
+  const totalErrors = undeclared.length + invalidExplicitEnv.length + invalidJiraHits.length + workTypeIssues.length + linkTypeIssues.length + checksErrors.length;
 
   // ----- output -----
   const envList = [...declared.envNames].sort().join(', ') || '(none)';
@@ -1238,8 +1293,9 @@ function main(): void {
     + `(across ${declared.envNames.size} envs: ${envList}) = ${declaredTotal} variables`,
   );
   console.log(`Declared in jira-required.yaml:  ${manifest.all.size} slugs (${manifest.required} required + ${manifest.optional} optional + ${manifest.unmapped} unmapped) + ${manifest.workTypes.size} work_type(s) + ${manifest.linkTypes.size} link_type(s)`);
-  console.log(`Catalog jira-fields.json:               ${catalog === null ? 'absent (option-value checks skipped — run `bun run jira:sync-fields`)' : `${Object.keys(catalog).length} fields available for option-value lookup`}`);
-  console.log(`Catalog jira-workflows.json:     ${workflows === null ? 'absent (workflow checks skipped — run `bun run jira:sync-workflows`)' : `${Object.keys(workflows).length} work_type(s) available for status/transition lookup`}`);
+  const absence = (raw: object | null): string => raw === null ? 'absent' : 'empty placeholder, not synced yet';
+  console.log(`Catalog jira-fields.json:               ${catalog === null ? `${absence(rawCatalog)} (option-value checks skipped — run \`bun run jira:sync-fields\`)` : `${Object.keys(catalog).length} fields available for option-value lookup`}`);
+  console.log(`Catalog jira-workflows.json:     ${workflows === null ? `${absence(rawWorkflows)} (workflow checks skipped — run \`bun run jira:sync-workflows\`)` : `${Object.keys(workflows).length} work_type(s) available for status/transition lookup`}`);
   console.log('');
 
   console.log(`ERRORS (${totalErrors}):`);
@@ -1250,6 +1306,9 @@ function main(): void {
     for (const hit of undeclared) {
       const rel = relative(REPO_ROOT, hit.file);
       console.log(`  - UNDECLARED: {{${hit.name}}} at ${rel}:${hit.line}`);
+    }
+    for (const message of checksErrors) {
+      console.log(`  - CHECKS_CONFIG: ${message}`);
     }
     for (const hit of invalidExplicitEnv) {
       const rel = relative(REPO_ROOT, hit.file);
@@ -1317,7 +1376,7 @@ function main(): void {
     ? []
     : [...manifest.workTypes.keys()].filter(wt => !(wt in workflows)).sort();
 
-  const totalWarnings = declaredButUnused.length + jiraDeclaredButUnused.length + workTypeWarnings.length + unsyncedWorkTypes.length;
+  const totalWarnings = declaredButUnused.length + jiraDeclaredButUnused.length + workTypeWarnings.length + unsyncedWorkTypes.length + unsyncedCatalogs.length;
   console.log(`WARNINGS (${totalWarnings}):`);
   if (totalWarnings === 0) {
     console.log('  <none>');
@@ -1332,6 +1391,9 @@ function main(): void {
       if (section === 'required') {
         console.log('      `bun run jira:check` makes every consumer project provision this field. If nothing reads it, move it to `optional:` or drop it.');
       }
+    }
+    for (const c of unsyncedCatalogs) {
+      console.log(`  - CATALOG_NOT_SYNCED: ${c.file} is the empty \`{}\` placeholder, so its checks were skipped. Fill it with \`${c.fix}\`.`);
     }
     for (const wt of unsyncedWorkTypes) {
       console.log(`  - WORK_TYPE_NOT_IN_CATALOG: '${wt}' is declared in jira-required.yaml but absent from jira-workflows.json`);
@@ -1376,6 +1438,9 @@ function main(): void {
   const totalInvalidJira = invalidJiraHits.length + workTypeIssues.length + linkTypeIssues.length;
   console.log(`  - ${totalValidJira} valid {{jira.*}} references (${optionRefCount} option-value refs, ${cascadingRefCount} cascading, ${validWorkTypeCount} work_type refs, ${validStatusCount} status refs, ${validTransitionCount} transition refs, ${validLinkTypeCount} link_type refs); ${totalInvalidJira} invalid (errors above)`);
   console.log(`  - ${result.metaSkippedCount} documentation meta-references skipped (allowlisted)`);
+  if (skipPaths.length > 0) {
+    console.log(`  - ${skippedUndeclared.length} undeclared bare {{VAR}} ignored in ${new Set(skippedUndeclared.map(h => h.file)).size} files (checks.vars_check.skip_paths)`);
+  }
 
   process.exit(totalErrors > 0 ? 1 : 0);
 }

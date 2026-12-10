@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-11-13T16:18:56.449Z",
+  "generatedAt": "2026-12-10T16:45:11.509Z",
   "components": {
     "api": [
       {
@@ -127,6 +127,18 @@
       }
     ],
     "ui": [
+      {
+        "name": "AtcLibraryPage",
+        "file": "AtcLibraryPage.ts",
+        "relativePath": "tests/components/ui/AtcLibraryPage.ts",
+        "atcs": [
+          {
+            "id": "BK-1443",
+            "method": "expectAnonymousRedirectToLogin",
+            "line": 6
+          }
+        ]
+      },
       {
         "name": "HomePage",
         "file": "HomePage.ts",
@@ -289,107 +301,107 @@
           {
             "id": "BK-331",
             "method": "exportSnapshot",
-            "line": 281
+            "line": 274
           },
           {
             "id": "BK-334",
             "method": "expectAnonymousRedirectToLogin",
-            "line": 309
+            "line": 302
           },
           {
             "id": "BK-336",
             "method": "expectNoShareAffordance",
-            "line": 914
+            "line": 903
           },
           {
             "id": "BK-445",
             "method": "expectChainRenders",
-            "line": 134
+            "line": 151
           },
           {
             "id": "BK-446",
             "method": "expectZeroAcAuthoringGap",
-            "line": 572
+            "line": 565
           },
           {
             "id": "BK-448",
             "method": "expectNonDisclosureNotFound",
-            "line": 380
+            "line": 373
           },
           {
             "id": "BK-449",
             "method": "expectArchivedAcExcluded",
-            "line": 459
+            "line": 452
           },
           {
             "id": "BK-450",
             "method": "expectGhostAtcExcluded",
-            "line": 501
+            "line": 494
           },
           {
             "id": "BK-451",
             "method": "expectArchivedStoryRendersReadOnly",
-            "line": 542
+            "line": 535
           },
           {
             "id": "BK-452",
             "method": "expectDraftStoryHasNoLifecycleGate",
-            "line": 420
+            "line": 413
           },
           {
             "id": "BK-453",
             "method": "expectNoStorySelectedPrompt",
-            "line": 248
+            "line": 241
           },
           {
             "id": "BK-455",
             "method": "expectAtcRepeatsUnderEachBoundAc",
-            "line": 694
+            "line": 687
           },
           {
             "id": "BK-456",
             "method": "expectMinimalChainRenders",
-            "line": 207
+            "line": 210
           },
           {
             "id": "BK-457",
             "method": "expectRunStatusPillMatchesTerminalStatus",
-            "line": 725
+            "line": 718
           },
           {
             "id": "BK-458",
             "method": "expectInFlightRunNotMisleading",
-            "line": 756
+            "line": 749
           },
           {
             "id": "BK-459",
             "method": "expectDefectsOrderedNewestFirst",
-            "line": 793
+            "line": 786
           },
           {
             "id": "BK-460",
             "method": "expectSharedRunHidesForeignDefect",
-            "line": 829
+            "line": 820
           },
           {
             "id": "BK-461",
             "method": "expectLayerGapCopy",
-            "line": 878
+            "line": 869
           },
           {
             "id": "BK-462",
             "method": "expectUncoveredStripForZeroAtcAc",
-            "line": 624
+            "line": 617
           },
           {
             "id": "BK-463",
             "method": "expectMixedCoverageRendersSideBySide",
-            "line": 658
+            "line": 651
           },
           {
             "id": "BK-464",
             "method": "expectZeroCoverageBannerRenders",
-            "line": 597
+            "line": 590
           }
         ]
       }
@@ -397,10 +409,10 @@
   },
   "steps": [],
   "summary": {
-    "totalComponents": 15,
-    "totalATCs": 58,
+    "totalComponents": 16,
+    "totalATCs": 59,
     "apiComponents": 9,
-    "uiComponents": 6,
+    "uiComponents": 7,
     "stepsModules": 0
   }
 }

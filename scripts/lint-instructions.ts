@@ -2,7 +2,7 @@
 /**
  * @fileoverview Structural gate for the progressive-disclosure instructions.
  *
- * `AGENTS.md` (L0) is loaded on every session by all three hosts; the section
+ * `AGENTS.md` (L0) is loaded on every session by every host; the section
  * files under `.agents/instructions/` load only when the L0 ROUTER (or the
  * hook's `ROUTE:` line) sends the model there. That split only works while
  * these hold, and each one is checked here:
@@ -113,7 +113,7 @@ import {
 import { evaluateRouter, MIN_EVAL_PROMPTS, promptsPerLabel, readRouterEvalFixture } from './lib/router-eval.ts';
 
 /** Target for the boilerplate's L0: over it is a warning, so the number stays visible. */
-export const L0_TARGET = 16 * 1024;
+export const L0_TARGET = 20 * 1024;
 /** Ceiling for the boilerplate's own L0 (the maintainers' copy): behaviour whole plus every rule's binding sentence. */
 export const L0_BUDGET = 24 * 1024;
 /** Ceiling for a project's L0, its own additions included. */

@@ -11,7 +11,6 @@
 
 import type { AccessExpectation } from '@api/OpenBugsApi';
 
-import { faker } from '@faker-js/faker';
 import { config, expect, test } from '@TestFixture';
 
 interface AccessRow {
@@ -36,7 +35,7 @@ test.describe('BK-258: Open-bugs API access control', { tag: ['@critical'] }, ()
 
   test(`BK-1101: should respond ${DENIED_INVALID_BEARER.status} when the open-bugs read is called with ${DENIED_INVALID_BEARER.credential}`, async ({ api }) => {
     const [, me] = await api.auth.getCurrentUser();
-    api.setAuthToken(faker.string.alphanumeric(32));
+    api.setAuthToken(api.data.createInvalidBearerToken());
 
     await api.openBugs.expectAccessDecision({ workspaceId: me.active_workspace_id!, expected: DENIED_INVALID_BEARER.expected });
   });

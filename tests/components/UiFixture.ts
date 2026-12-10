@@ -16,6 +16,7 @@
 
 import type { TestContextOptions } from '@TestContext';
 
+import { AtcLibraryPage } from '@ui/AtcLibraryPage';
 import { HomePage } from '@ui/HomePage';
 import { LoginPage } from '@ui/LoginPage';
 import { ProjectsPage } from '@ui/ProjectsPage';
@@ -46,6 +47,7 @@ export class UiFixture extends UiBase {
 
   /** Project Tests list component - BK-666 list, filter, sort and row navigation */
   readonly projectTests: ProjectTestsPage;
+  readonly atcLibrary: AtcLibraryPage;
 
   constructor(options: TestContextOptions) {
     super(options);
@@ -57,5 +59,6 @@ export class UiFixture extends UiBase {
     this.projects = new ProjectsPage(options);
     this.home = new HomePage(options);
     this.projectTests = new ProjectTestsPage(options);
+    this.atcLibrary = new AtcLibraryPage(options);
   }
 }

@@ -50,6 +50,7 @@
  * component instead of forking a duplicate one (see BK-50 automation-plan.md).
  */
 
+import type { Locator } from '@playwright/test';
 import type { TestContextOptions } from '@TestContext';
 
 import { expect } from '@playwright/test';
@@ -64,6 +65,22 @@ export class TraceabilityPage extends UiBase {
   constructor(options: TestContextOptions) {
     super(options);
   }
+
+  private readonly atcRowColumn = (atcRow: Locator, column: 1 | 2 | 3 | 4): Locator => {
+    // eslint-disable-next-line playwright/no-nth-methods -- the ATC row is a fixed 4-column grid with no per-column hook, so its position is the column's identity
+    return atcRow.locator('> div').nth(column - 1);
+  };
+
+  private readonly atcTitleIn = (atcRow: Locator): Locator => atcRow.locator('div.truncate.text-fg-1');
+
+  private readonly layerBadgeIn = (atcRow: Locator): Locator =>
+    this.atcRowColumn(atcRow, 1).locator('span.status-chip:not([data-testid])');
+
+  private readonly testNameIn = (atcRow: Locator): Locator =>
+    this.atcRowColumn(atcRow, 2).locator('span.truncate.text-fg-2');
+
+  private readonly runStatusPillIn = (atcRow: Locator): Locator =>
+    this.atcRowColumn(atcRow, 3).locator('span.status-chip');
 
   // ============================================
   // Navigation (Public)
@@ -139,40 +156,26 @@ export class TraceabilityPage extends UiBase {
     await expect(chainView).toBeVisible({ timeout: 15000 });
 
     const acCards = chainView.locator('[data-testid^="traceability-ac-"]');
-    await expect(acCards.first()).toBeVisible();
+    await expect(acCards).not.toHaveCount(0);
 
-    const acCount = await acCards.count();
-    for (let acIndex = 0; acIndex < acCount; acIndex += 1) {
-      const acCard = acCards.nth(acIndex);
+    for (const acCard of await acCards.all()) {
       await expect(acCard).not.toBeEmpty();
 
-      const atcRows = acCard.locator('[data-testid^="traceability-atc-row-"]');
-      const atcCount = await atcRows.count();
-      expect(atcCount, 'expected every AC card to show at least one bound ATC row').toBeGreaterThan(0);
+      const atcRows = await acCard.locator('[data-testid^="traceability-atc-row-"]').all();
+      expect(atcRows.length, 'expected every AC card to show at least one bound ATC row').toBeGreaterThan(0);
 
-      for (let atcIndex = 0; atcIndex < atcCount; atcIndex += 1) {
-        const atcRow = atcRows.nth(atcIndex);
+      for (const atcRow of atcRows) {
+        await expect(this.atcTitleIn(atcRow)).not.toHaveText('');
+        await expect(this.layerBadgeIn(atcRow)).not.toHaveText('');
+        await expect(this.testNameIn(atcRow)).not.toHaveText('');
+        await expect(this.runStatusPillIn(atcRow)).not.toHaveText('');
 
-        const atcTitle = atcRow.locator('div.truncate.text-fg-1').first();
-        await expect(atcTitle).not.toHaveText('');
+        const defectBlocks = await this.atcRowColumn(atcRow, 4).locator('div.flex.items-center.gap-1\\.5.text-xs').all();
+        expect(defectBlocks.length, 'expected every Run to show at least one linked Defect').toBeGreaterThan(0);
 
-        const atcLayerBadge = atcRow.locator('span.status-chip').first();
-        await expect(atcLayerBadge).not.toHaveText('');
-
-        const testName = atcRow.locator('span.truncate.text-fg-2').first();
-        await expect(testName).not.toHaveText('');
-
-        const runStatusPill = atcRow.locator('span.status-chip').nth(1);
-        await expect(runStatusPill).not.toHaveText('');
-
-        const defectBlocks = atcRow.locator('div.flex.items-center.gap-1\\.5.text-xs');
-        const defectCount = await defectBlocks.count();
-        expect(defectCount, 'expected every Run to show at least one linked Defect').toBeGreaterThan(0);
-
-        for (let defectIndex = 0; defectIndex < defectCount; defectIndex += 1) {
-          const defectBlock = defectBlocks.nth(defectIndex);
-          await expect(defectBlock.locator('span.truncate.text-fg-2').first()).not.toHaveText('');
-          await expect(defectBlock.locator('span.status-chip').first()).not.toHaveText('');
+        for (const defectBlock of defectBlocks) {
+          await expect(defectBlock.locator('span.truncate.text-fg-2')).not.toHaveText('');
+          await expect(defectBlock.locator('span.status-chip')).not.toHaveText('');
         }
       }
     }
@@ -214,25 +217,15 @@ export class TraceabilityPage extends UiBase {
     const acCards = chainView.locator('[data-testid^="traceability-ac-"]');
     await expect(acCards).toHaveCount(1);
 
-    const acCard = acCards.first();
-    await expect(acCard).not.toBeEmpty();
+    await expect(acCards).not.toBeEmpty();
 
-    const atcRows = acCard.locator('[data-testid^="traceability-atc-row-"]');
-    await expect(atcRows).toHaveCount(1);
+    const atcRow = acCards.locator('[data-testid^="traceability-atc-row-"]');
+    await expect(atcRow).toHaveCount(1);
 
-    const atcRow = atcRows.first();
-
-    const atcTitle = atcRow.locator('div.truncate.text-fg-1').first();
-    await expect(atcTitle).not.toHaveText('');
-
-    const atcLayerBadge = atcRow.locator('span.status-chip').first();
-    await expect(atcLayerBadge).not.toHaveText('');
-
-    const testName = atcRow.locator('span.truncate.text-fg-2').first();
-    await expect(testName).not.toHaveText('');
-
-    const runStatusPill = atcRow.locator('span.status-chip').nth(1);
-    await expect(runStatusPill).not.toHaveText('');
+    await expect(this.atcTitleIn(atcRow)).not.toHaveText('');
+    await expect(this.layerBadgeIn(atcRow)).not.toHaveText('');
+    await expect(this.testNameIn(atcRow)).not.toHaveText('');
+    await expect(this.runStatusPillIn(atcRow)).not.toHaveText('');
   }
 
   /**
@@ -257,7 +250,7 @@ export class TraceabilityPage extends UiBase {
     await this.page.goto(this.buildUrl(`/projects/${projectSlug}/traceability`));
 
     await expect(this.page.locator('[data-testid="traceability-no-story-selected"]')).toBeVisible({ timeout: 10000 });
-    await expect(this.page.locator('[data-testid="traceability-chain-view"]')).not.toBeVisible();
+    await expect(this.page.locator('[data-testid="traceability-chain-view"]')).toBeHidden();
     expect(chainFetchRequests, 'expected no chain-fetch network request when the story param is absent').toHaveLength(0);
   }
 
@@ -331,7 +324,7 @@ export class TraceabilityPage extends UiBase {
       expect(redirectUrl.pathname).toBe('/login');
       expect(redirectUrl.searchParams.get('next')).toBe(path);
 
-      await expect(anonymousPage.locator('[data-testid="traceability-chain-view"]')).not.toBeVisible();
+      await expect(anonymousPage.locator('[data-testid="traceability-chain-view"]')).toBeHidden();
     }
     finally {
       await anonymousContext.close();
@@ -382,7 +375,7 @@ export class TraceabilityPage extends UiBase {
     await this.goto({ projectSlug: args.projectSlug, userStoryId: args.targetStoryId });
 
     await expect(this.page.locator('[data-testid="workbench-not-found"]')).toBeVisible({ timeout: 10000 });
-    await expect(this.page.locator('[data-testid="traceability-chain-view"]')).not.toBeVisible();
+    await expect(this.page.locator('[data-testid="traceability-chain-view"]')).toBeHidden();
 
     const acCount = await this.page.locator('[data-testid^="traceability-ac-"]').count();
     expect(acCount, 'expected zero AC cards to leak for an inaccessible story').toBe(0);
@@ -510,7 +503,7 @@ export class TraceabilityPage extends UiBase {
     const acCards = chainView.locator('[data-testid^="traceability-ac-"]');
     await expect(acCards).toHaveCount(1);
 
-    const atcRows = acCards.first().locator('[data-testid^="traceability-atc-row-"]');
+    const atcRows = acCards.locator('[data-testid^="traceability-atc-row-"]');
     await expect(atcRows).toHaveCount(1);
 
     await expect(this.page.getByText(args.ghostAtcTitle, { exact: true })).toHaveCount(0);
@@ -603,7 +596,7 @@ export class TraceabilityPage extends UiBase {
 
     const acCards = this.page.locator('[data-testid^="traceability-ac-"]');
     await expect(acCards).toHaveCount(1);
-    await expect(acCards.first().locator('[data-testid="uncovered-strip"]')).toBeVisible();
+    await expect(acCards.locator('[data-testid="uncovered-strip"]')).toBeVisible();
   }
 
   /**
@@ -731,7 +724,7 @@ export class TraceabilityPage extends UiBase {
     const atcRow = this.page.locator(`[data-testid="traceability-atc-row-${args.atcId}"]`);
     await expect(atcRow).toBeVisible();
 
-    const runStatusPill = atcRow.locator('span.status-chip').nth(1);
+    const runStatusPill = this.runStatusPillIn(atcRow);
     await expect(runStatusPill).toHaveText(args.expectedCopy);
   }
 
@@ -762,7 +755,7 @@ export class TraceabilityPage extends UiBase {
     const atcRow = this.page.locator(`[data-testid="traceability-atc-row-${args.atcId}"]`);
     await expect(atcRow).toHaveAttribute('data-status', 'running');
 
-    const runStatusPill = atcRow.locator('span.status-chip').nth(1);
+    const runStatusPill = this.runStatusPillIn(atcRow);
     await expect(runStatusPill).toHaveText('Running');
     await expect(runStatusPill).not.toHaveText(/pass|fail|blocked/i);
   }
@@ -799,9 +792,7 @@ export class TraceabilityPage extends UiBase {
     const atcRow = this.page.locator(`[data-testid="traceability-atc-row-${args.atcId}"]`);
     const defectTitles = atcRow.locator('div.flex.items-center.gap-1\\.5.text-xs > span.truncate.text-fg-2');
 
-    await expect(defectTitles).toHaveCount(2);
-    await expect(defectTitles.nth(0)).toHaveText(args.newestDefectTitle);
-    await expect(defectTitles.nth(1)).toHaveText(args.oldestDefectTitle);
+    await expect(defectTitles).toHaveText([args.newestDefectTitle, args.oldestDefectTitle]);
   }
 
   /**
@@ -834,7 +825,7 @@ export class TraceabilityPage extends UiBase {
 
     const ownAtcRow = this.page.locator(`[data-testid="traceability-atc-row-${args.ownAtcId}"]`);
     await expect(ownAtcRow).toBeVisible();
-    await expect(ownAtcRow.locator('span.truncate.text-fg-2').first()).not.toHaveText('');
+    await expect(this.testNameIn(ownAtcRow)).not.toHaveText('');
 
     await expect(this.page.getByText(args.foreignDefectTitle, { exact: true })).toHaveCount(0);
   }
@@ -891,16 +882,14 @@ export class TraceabilityPage extends UiBase {
     const atcRow = this.page.locator(`[data-testid="traceability-atc-row-${args.atcId}"]`);
     await expect(atcRow).toBeVisible();
 
-    const cells = atcRow.locator('> div');
-
     if (args.expectedTestCopy !== undefined) {
-      await expect(cells.nth(1)).toContainText(args.expectedTestCopy);
+      await expect(this.atcRowColumn(atcRow, 2)).toContainText(args.expectedTestCopy);
     }
     if (args.expectedRunCopy !== undefined) {
-      await expect(cells.nth(2)).toContainText(args.expectedRunCopy);
+      await expect(this.atcRowColumn(atcRow, 3)).toContainText(args.expectedRunCopy);
     }
     if (args.expectedDefectCopy !== undefined) {
-      await expect(cells.nth(3)).toContainText(args.expectedDefectCopy);
+      await expect(this.atcRowColumn(atcRow, 4)).toContainText(args.expectedDefectCopy);
     }
   }
 
