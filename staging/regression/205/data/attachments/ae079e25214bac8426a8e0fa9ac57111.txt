@@ -1,0 +1,5 @@
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/da73dd48-e808-49bd-b3a4-91486ef3b593/projects
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/da73dd48-e808-49bd-b3a4-91486ef3b593/projects
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/da73dd48-e808-49bd-b3a4-91486ef3b593/projects
+✅ [BK-604] listProjectsOldestFirstWithNameAndSlug - PASS (126ms)

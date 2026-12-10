@@ -1,1 +1,0 @@
-✅ [BK-459] expectDefectsOrderedNewestFirst - PASS (2200ms)

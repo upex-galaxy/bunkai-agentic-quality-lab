@@ -1,0 +1,54 @@
+{
+  "run": {
+    "id": "4fc9c38a-66a9-4a38-99c3-f92ee7aa2102",
+    "atcs": [
+      {
+        "id": "797fef3e-46a1-4e02-b369-b48e5e7ff61d",
+        "steps": [
+          {
+            "id": "856dbecc-7ff3-4c0a-b99f-c0e0f5bfaa87",
+            "note": null,
+            "status": "skipped",
+            "content": "Open the page",
+            "expected": null,
+            "position": 1,
+            "input_data": null,
+            "atc_step_id": "be1104d0-a788-47a9-a330-92fe6129953f",
+            "executed_at": null,
+            "evidence_url": null
+          }
+        ],
+        "atc_id": "ec9cc8ff-61d3-484d-b29a-73ac79f20c20",
+        "status": "skipped",
+        "position": 1,
+        "atc_title": "Pill - Running (in-flight)"
+      }
+    ],
+    "branch": null,
+    "commit": null,
+    "report": null,
+    "status": "aborted",
+    "test_id": "3a54dfca-124f-4171-b463-a75f78dfff20",
+    "version": 2,
+    "atc_count": 1,
+    "module_id": "61bcf340-8ae4-40b4-b6ec-5213b9a88be5",
+    "created_at": "2026-12-10T13:15:38.386949+00:00",
+    "project_id": "13afde32-7d25-4d31-a4c3-b873c4a156f5",
+    "started_at": "2026-12-10T13:15:38.386949+00:00",
+    "step_count": 1,
+    "test_title": "Pill matrix test - Running",
+    "updated_at": "2026-12-10T13:15:40.422618+00:00",
+    "finished_at": "2026-12-10T13:15:40.422618+00:00",
+    "module_name": "bk-45-fixtures",
+    "abort_reason": "BK-458 test cleanup",
+    "pipeline_url": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "executor_mode": "human",
+    "executor_name": null,
+    "pipeline_name": null,
+    "environment_id": "505f6453-8ab9-4df1-8ffc-57f87e3d19b3",
+    "environment_name": "Staging",
+    "executor_user_id": "6197e627-8000-4b20-b87d-754a2bc51bcc"
+  }
+}
