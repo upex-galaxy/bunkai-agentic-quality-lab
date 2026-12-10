@@ -20,6 +20,7 @@ import { AtcLibraryPage } from '@ui/AtcLibraryPage';
 import { HomePage } from '@ui/HomePage';
 import { LoginPage } from '@ui/LoginPage';
 import { ProjectsPage } from '@ui/ProjectsPage';
+import { ProjectTestsPage } from '@ui/ProjectTestsPage';
 import { SnapshotDocumentPage } from '@ui/SnapshotDocumentPage';
 import { TraceabilityPage } from '@ui/TraceabilityPage';
 import { UiBase } from '@ui/UiBase';
@@ -44,6 +45,8 @@ export class UiFixture extends UiBase {
   /** Home page component - BK-258 Open bugs card */
   readonly home: HomePage;
 
+  /** Project Tests list component - BK-666 list, filter, sort and row navigation */
+  readonly projectTests: ProjectTestsPage;
   readonly atcLibrary: AtcLibraryPage;
 
   constructor(options: TestContextOptions) {
@@ -55,6 +58,7 @@ export class UiFixture extends UiBase {
     this.snapshot = new SnapshotDocumentPage(options);
     this.projects = new ProjectsPage(options);
     this.home = new HomePage(options);
+    this.projectTests = new ProjectTestsPage(options);
     this.atcLibrary = new AtcLibraryPage(options);
   }
 }

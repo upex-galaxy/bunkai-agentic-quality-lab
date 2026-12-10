@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-08T23:57:54.890Z",
+  "generatedAt": "2026-12-10T16:45:11.509Z",
   "components": {
     "api": [
       {
@@ -102,6 +102,12 @@
         "atcs": []
       },
       {
+        "name": "TestsApi",
+        "file": "TestsApi.ts",
+        "relativePath": "tests/components/api/TestsApi.ts",
+        "atcs": []
+      },
+      {
         "name": "TraceabilityApi",
         "file": "TraceabilityApi.ts",
         "relativePath": "tests/components/api/TraceabilityApi.ts",
@@ -170,6 +176,53 @@
         "file": "LoginPage.ts",
         "relativePath": "tests/components/ui/LoginPage.ts",
         "atcs": []
+      },
+      {
+        "name": "ProjectTestsPage",
+        "file": "ProjectTestsPage.ts",
+        "relativePath": "tests/components/ui/ProjectTestsPage.ts",
+        "atcs": [
+          {
+            "id": "BK-1560",
+            "method": "openFromSubNavMarksTestsCurrent",
+            "line": 147
+          },
+          {
+            "id": "BK-1562",
+            "method": "listsOnlyCurrentProjectTests",
+            "line": 170
+          },
+          {
+            "id": "BK-1566",
+            "method": "rowsShowNameChainCountTagsAndCreatedDay",
+            "line": 192
+          },
+          {
+            "id": "BK-1569",
+            "method": "tagFilterNarrowsListAndStatesCount",
+            "line": 226
+          },
+          {
+            "id": "BK-1570",
+            "method": "tagFilterKeepsListProjectScoped",
+            "line": 249
+          },
+          {
+            "id": "BK-1573",
+            "method": "showsNoMatchStateWithClear",
+            "line": 271
+          },
+          {
+            "id": "BK-1574",
+            "method": "sortsByNameAscendingThenReverses",
+            "line": 291
+          },
+          {
+            "id": "BK-1578",
+            "method": "rowOpensTestDetailView",
+            "line": 313
+          }
+        ]
       },
       {
         "name": "ProjectsPage",
@@ -356,10 +409,10 @@
   },
   "steps": [],
   "summary": {
-    "totalComponents": 14,
-    "totalATCs": 51,
-    "apiComponents": 8,
-    "uiComponents": 6,
+    "totalComponents": 16,
+    "totalATCs": 59,
+    "apiComponents": 9,
+    "uiComponents": 7,
     "stepsModules": 0
   }
 }
