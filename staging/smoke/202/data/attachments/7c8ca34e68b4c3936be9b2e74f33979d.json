@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "cefdc32c-9ef0-439b-85a8-4ae71f51d446",
+    "title": "[BK-258 QA] somnus suadeo consuasor aspicio",
+    "atc_id": null,
+    "module": {
+      "id": "1caec2d3-268f-453d-9ca8-0fa0019630df",
+      "name": "BK258 Module 1796919107701-WcWox3",
+      "path": "bk258-module-1796919107701-wcwox3",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "1caec2d3-268f-453d-9ca8-0fa0019630df",
+    "created_at": "2026-12-10T16:11:48.482775+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cb0ca094-0e0c-4ea5-9b3f-460a83fa38e3",
+    "updated_at": "2026-12-10T16:11:48.907893+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
