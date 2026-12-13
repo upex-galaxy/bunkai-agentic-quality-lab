@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "e95da754-505d-492d-8cb5-15c8871885ae",
+    "title": "[BK-258 QA] xiphias supra super depraedor",
+    "atc_id": null,
+    "module": {
+      "id": "160c0063-747f-4e8e-bf4d-e5688e8a663c",
+      "name": "BK258 Module 1797175092448-ZJ1hEM",
+      "path": "bk258-module-1797175092448-zj1hem",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "closed",
+    "severity": "P3",
+    "module_id": "160c0063-747f-4e8e-bf4d-e5688e8a663c",
+    "created_at": "2026-12-13T15:18:12.925233+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b09c74da-1068-4509-8d1f-b9ac0b860f4f",
+    "updated_at": "2026-12-13T15:18:13.50896+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
