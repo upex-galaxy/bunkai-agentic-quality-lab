@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "fbd52ed6-9455-485b-b0fa-f099352e9e0b",
+    "title": "[BK-258 QA] adversus maxime vito cursus",
+    "atc_id": null,
+    "module": {
+      "id": "471f5464-83a3-4452-a973-607df5e0f6e0",
+      "name": "BK258 Module 1797252048726-Elk966",
+      "path": "bk258-module-1797252048726-elk966",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "471f5464-83a3-4452-a973-607df5e0f6e0",
+    "created_at": "2026-12-14T12:40:49.480419+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "154f8e94-97fe-4c23-9482-f17660b2774a",
+    "updated_at": "2026-12-14T12:40:49.480419+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "1b2ebd98-5acc-4e26-90a4-e52054ed1207",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

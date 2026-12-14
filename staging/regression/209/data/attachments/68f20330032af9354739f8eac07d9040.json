@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "d0e41080-3493-42ff-8c41-05d3df8d17c1",
+    "title": "[BK-258 QA] turbo aequus apto teneo",
+    "atc_id": null,
+    "module": {
+      "id": "4617605d-aa28-45b1-ba5e-bc7db24ffd77",
+      "name": "BK258 Module 1797252043182-yv1KgX",
+      "path": "bk258-module-1797252043182-yv1kgx",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "4617605d-aa28-45b1-ba5e-bc7db24ffd77",
+    "created_at": "2026-12-14T12:40:44.670536+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c4e1ca3d-c58f-41a6-81c5-11eb902576ab",
+    "updated_at": "2026-12-14T12:40:44.670536+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
