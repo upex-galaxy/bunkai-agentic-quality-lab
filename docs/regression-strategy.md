@@ -13,6 +13,15 @@ How this suite decides what runs, what gates a release, and what happens to a te
 
 Integration runs before E2E on purpose: an API break shows up in seconds and spares a browser run that would fail for the same cause.
 
+## Opt-in lanes
+
+Two opt-in lanes sit outside the release gates and never replace them:
+
+- `bun run test:parallel` runs only the read-only API allowlist project (`parallel-api`) with more workers. It is never a release gate, and a change to an allowlisted spec is reviewed as a contract change.
+- `bun run test:visual` runs the exclusive visual-regression project (`visual`) with its own viewport, screenshot settings and unauthenticated state. It passes cleanly while the visual folder has no specs; specs and baselines are added by `/test-automation`.
+
+Signals from production and staging that should become regression checks are described in the [observability playbook](observability-playbook.md).
+
 ## What enters the regression, and why
 
 The regression is the whole automated suite, ordered by cost. The priority is expressed with tags, not with a second list that can drift:

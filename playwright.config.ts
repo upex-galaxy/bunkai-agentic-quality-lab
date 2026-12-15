@@ -138,6 +138,7 @@ export default defineConfig({
         storageState: config.auth.storageStatePath,
       },
       testMatch: '**/e2e/**/*.test.ts',
+      testIgnore: '**/e2e/visual/**',
       // Quarantined tests never gate a run: they run in their own lane below.
       grepInvert: /@quarantine/,
       dependencies: ['ui-setup'],
@@ -152,6 +153,25 @@ export default defineConfig({
       grepInvert: /@quarantine/,
       dependencies: ['api-setup'],
       use: {},
+    },
+
+    {
+      name: 'visual',
+      testMatch: '**/e2e/visual/**/*.test.ts',
+      snapshotPathTemplate: 'tests/e2e/visual/__screenshots__/{testFileBaseName}/{arg}{ext}',
+      expect: {
+        toHaveScreenshot: {
+          animations: 'disabled',
+          caret: 'hide',
+          maxDiffPixelRatio: 0.01,
+          scale: 'css',
+        },
+      },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 720 },
+        storageState: { cookies: [], origins: [] },
+      },
     },
 
     // ============================================
@@ -171,6 +191,7 @@ export default defineConfig({
       grep: /@critical/,
       grepInvert: /@quarantine/,
       testMatch: '**/e2e/**/*.test.ts',
+      testIgnore: '**/e2e/visual/**',
       dependencies: ['ui-setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -199,6 +220,7 @@ export default defineConfig({
       name: 'quarantine-ui',
       grep: /@quarantine/,
       testMatch: '**/e2e/**/*.test.ts',
+      testIgnore: '**/e2e/visual/**',
       dependencies: ['ui-setup'],
       use: {
         ...devices['Desktop Chrome'],
@@ -209,6 +231,22 @@ export default defineConfig({
       name: 'quarantine-api',
       grep: /@quarantine/,
       testMatch: '**/integration/**/*.test.ts',
+      dependencies: ['api-setup'],
+      use: {},
+    },
+
+    {
+      name: 'parallel-api',
+      testMatch: [
+        '**/integration/atcs/readAtcById.test.ts',
+        '**/integration/atcs/parseAtcExpandQuery.test.ts',
+        '**/integration/atcs/readAtcNeverWrites.test.ts',
+        '**/integration/atcs/rejectInvalidAtcRead.test.ts',
+        '**/integration/home/rejectMalformedWorkspaceId.test.ts',
+        '**/integration/traceability/traceabilityAccess.test.ts',
+      ],
+      fullyParallel: true,
+      grepInvert: /@quarantine/,
       dependencies: ['api-setup'],
       use: {},
     },
