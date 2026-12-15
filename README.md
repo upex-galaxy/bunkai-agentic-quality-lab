@@ -376,6 +376,8 @@ bun run test:ui
 bun run test:e2e           # E2E tests only
 bun run test:integration   # API tests only
 bun run test:smoke         # Smoke suites (UI + API)
+bun run test:parallel      # Read-only API allowlist in parallel
+bun run test:visual        # Exclusive visual-regression lane
 ```
 
 <br />
@@ -525,6 +527,8 @@ See the `/test-automation` skill (`references/kata-architecture.md`) for complet
 | `bun run test:e2e`          | Run E2E tests only       |
 | `bun run test:integration`  | Run API tests only       |
 | `bun run test:smoke`        | Run the smoke suites     |
+| `bun run test:parallel`     | Run read-only API lane   |
+| `bun run test:visual`       | Run visual regression    |
 | `bun run test:retries`      | Run with 2 retries       |
 | `bun run test:last-failed`  | Re-run failed tests      |
 
