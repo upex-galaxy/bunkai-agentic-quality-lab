@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "30f8a584-5ff9-4ca5-8d2e-a32563788bca",
+    "title": "[BK-258 QA] adipiscor deduco abbas vivo",
+    "atc_id": null,
+    "module": {
+      "id": "d69c8009-bd97-44c2-8a1a-c6b59c9f6705",
+      "name": "BK258 Module 1797368502207-X6U1M7",
+      "path": "bk258-module-1797368502207-x6u1m7",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "d69c8009-bd97-44c2-8a1a-c6b59c9f6705",
+    "created_at": "2026-12-15T21:01:43.017109+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b7cf9e4d-8c19-444f-9b27-bfd07c252b13",
+    "updated_at": "2026-12-15T21:01:43.414085+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

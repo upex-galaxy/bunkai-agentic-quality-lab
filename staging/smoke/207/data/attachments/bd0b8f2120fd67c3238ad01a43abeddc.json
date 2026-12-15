@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "3af01ea6-c844-49b5-9900-4789b26e4473",
+    "title": "[BK-258 QA] aiunt debitis bardus subseco",
+    "atc_id": null,
+    "module": {
+      "id": "a1eaabf7-5be3-481e-b34e-e55400359cc9",
+      "name": "BK258 Module 1797368507605-IlTX5v",
+      "path": "bk258-module-1797368507605-iltx5v",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "a1eaabf7-5be3-481e-b34e-e55400359cc9",
+    "created_at": "2026-12-15T21:01:48.358401+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b7cf9e4d-8c19-444f-9b27-bfd07c252b13",
+    "updated_at": "2026-12-15T21:01:48.358401+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

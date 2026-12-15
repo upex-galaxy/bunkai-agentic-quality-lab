@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "aa062752-7d34-4db0-b123-4aa0aeafece3",
+    "title": "[BK-258 QA] quasi vigor texo clamo",
+    "atc_id": null,
+    "module": {
+      "id": "a32a1321-6867-4244-bcf6-84925d4b157e",
+      "name": "BK258 Module 1797368513057-qC0Gf3",
+      "path": "bk258-module-1797368513057-qc0gf3",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "closed",
+    "severity": "P3",
+    "module_id": "a32a1321-6867-4244-bcf6-84925d4b157e",
+    "created_at": "2026-12-15T21:01:53.739993+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b7cf9e4d-8c19-444f-9b27-bfd07c252b13",
+    "updated_at": "2026-12-15T21:01:54.697094+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
