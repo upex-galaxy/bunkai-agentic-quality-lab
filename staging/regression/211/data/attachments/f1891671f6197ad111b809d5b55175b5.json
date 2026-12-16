@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "19ee1173-131c-4229-934a-984ddb75ccab",
+    "title": "[BK-258 QA] speciosus denuo quos patrocinor",
+    "atc_id": null,
+    "module": {
+      "id": "23cb6b3d-8e97-46cc-96aa-0c8582a7c2d6",
+      "name": "BK258 Module 1797419337496-8xwRBG",
+      "path": "bk258-module-1797419337496-8xwrbg",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "23cb6b3d-8e97-46cc-96aa-0c8582a7c2d6",
+    "created_at": "2026-12-16T11:08:57.922822+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "9cc0b7ef-9a98-485a-9a28-d44a737d5253",
+    "updated_at": "2026-12-16T11:08:58.298363+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
