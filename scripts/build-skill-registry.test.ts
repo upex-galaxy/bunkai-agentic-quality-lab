@@ -161,7 +161,11 @@ describe('build-skill-registry indexes only what a commit can carry', () => {
     const external = mkdtempSync(join(tmpdir(), 'skill-registry-ext-'));
     temporaryRoots.push(external);
     addSkill(external, 'linked-skill', rules);
-    symlinkSync(join(external, '.agents/skills/linked-skill'), join(root, '.agents/skills/linked-skill'));
+    symlinkSync(
+      join(external, '.agents/skills/linked-skill'),
+      join(root, '.agents/skills/linked-skill'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
 
     const output = render(root);
 
