@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "dc182e76-f9b7-4718-a72a-3cc8bc389883",
+    "title": "[BK-258 QA] verto minus carbo considero",
+    "atc_id": null,
+    "module": {
+      "id": "5f29ea6b-fa87-4cdc-955a-8a5c06deba2e",
+      "name": "BK258 Module 1797512302900-CFnEKo",
+      "path": "bk258-module-1797512302900-cfneko",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "5f29ea6b-fa87-4cdc-955a-8a5c06deba2e",
+    "created_at": "2026-12-17T12:58:23.784325+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cbb8629b-b54c-4c1d-9e1f-49be1d71dfed",
+    "updated_at": "2026-12-17T12:58:23.784325+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

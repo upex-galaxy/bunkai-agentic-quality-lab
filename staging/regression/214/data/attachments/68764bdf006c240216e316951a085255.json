@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "69ff5482-e464-44b3-986a-9c195170c45f",
+    "title": "[BK-258 QA] torrens tubineus derideo umerus",
+    "atc_id": null,
+    "module": {
+      "id": "fbb25110-b8a8-4d57-937f-a6309221aa5f",
+      "name": "BK258 Module 1797512317526-m0pfIU",
+      "path": "bk258-module-1797512317526-m0pfiu",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "fbb25110-b8a8-4d57-937f-a6309221aa5f",
+    "created_at": "2026-12-17T12:58:37.98632+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "288761bc-f8cf-4e21-8ca7-b9c6824f2e20",
+    "updated_at": "2026-12-17T12:58:38.417593+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
