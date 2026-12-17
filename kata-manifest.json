@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-10T16:45:11.509Z",
+  "generatedAt": "2026-12-17T12:30:21.817Z",
   "components": {
     "api": [
       {
@@ -311,7 +311,7 @@
           {
             "id": "BK-336",
             "method": "expectNoShareAffordance",
-            "line": 903
+            "line": 907
           },
           {
             "id": "BK-445",
@@ -321,7 +321,7 @@
           {
             "id": "BK-446",
             "method": "expectZeroAcAuthoringGap",
-            "line": 565
+            "line": 569
           },
           {
             "id": "BK-448",
@@ -336,12 +336,12 @@
           {
             "id": "BK-450",
             "method": "expectGhostAtcExcluded",
-            "line": 494
+            "line": 501
           },
           {
             "id": "BK-451",
             "method": "expectArchivedStoryRendersReadOnly",
-            "line": 535
+            "line": 539
           },
           {
             "id": "BK-452",
@@ -356,7 +356,7 @@
           {
             "id": "BK-455",
             "method": "expectAtcRepeatsUnderEachBoundAc",
-            "line": 687
+            "line": 691
           },
           {
             "id": "BK-456",
@@ -366,42 +366,42 @@
           {
             "id": "BK-457",
             "method": "expectRunStatusPillMatchesTerminalStatus",
-            "line": 718
+            "line": 722
           },
           {
             "id": "BK-458",
             "method": "expectInFlightRunNotMisleading",
-            "line": 749
+            "line": 753
           },
           {
             "id": "BK-459",
             "method": "expectDefectsOrderedNewestFirst",
-            "line": 786
+            "line": 790
           },
           {
             "id": "BK-460",
             "method": "expectSharedRunHidesForeignDefect",
-            "line": 820
+            "line": 824
           },
           {
             "id": "BK-461",
             "method": "expectLayerGapCopy",
-            "line": 869
+            "line": 873
           },
           {
             "id": "BK-462",
             "method": "expectUncoveredStripForZeroAtcAc",
-            "line": 617
+            "line": 621
           },
           {
             "id": "BK-463",
             "method": "expectMixedCoverageRendersSideBySide",
-            "line": 651
+            "line": 655
           },
           {
             "id": "BK-464",
             "method": "expectZeroCoverageBannerRenders",
-            "line": 590
+            "line": 594
           }
         ]
       }
