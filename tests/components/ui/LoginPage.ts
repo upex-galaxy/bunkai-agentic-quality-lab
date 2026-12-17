@@ -82,6 +82,11 @@ export class LoginPage extends UiBase {
     await this.page.goto(this.buildUrl('/login'));
   }
 
+  @step
+  async expectLayoutBaseline(name: string): Promise<void> {
+    await expect(this.page).toHaveScreenshot(name);
+  }
+
   // ============================================
   // Helpers - Login flow (no @atc)
   // ============================================
