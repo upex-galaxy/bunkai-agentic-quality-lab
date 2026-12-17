@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "bad_request",
+    "message": "Workspace id must be a UUID.",
+    "request_id": "ef3d06f5-0c10-42c4-a7ad-70fe1e83cff6"
+  }
+}

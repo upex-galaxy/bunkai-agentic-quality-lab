@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "96c24edb-c732-4d4b-8035-1fba4dd71902",
+    "title": "[BK-258 QA] averto beatae curvo verbum",
+    "atc_id": null,
+    "module": {
+      "id": "09874623-d556-4a67-8af4-b3c29455aa59",
+      "name": "BK258 Module 1797511643271-jk8lXd",
+      "path": "bk258-module-1797511643271-jk8lxd",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "09874623-d556-4a67-8af4-b3c29455aa59",
+    "created_at": "2026-12-17T12:47:24.464012+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "848ad72b-49c7-4cf5-80de-5ab8c99b6aab",
+    "updated_at": "2026-12-17T12:47:24.464012+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
