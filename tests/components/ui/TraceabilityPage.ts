@@ -275,6 +275,16 @@ export class TraceabilityPage extends UiBase {
   async exportSnapshot(saveTo: string): Promise<string> {
     const exportButton = this.page.locator('[data-testid="traceability-export-button"]');
     await expect(exportButton).toHaveCount(1);
+    // The chain view can commit a second time right after load on a slow runner,
+    // so wait for the count to settle before clicking; a duplicate that never
+    // clears still fails the poll as a real defect.
+    await expect.poll(
+      async () => {
+        await this.page.waitForTimeout(200);
+        return exportButton.count();
+      },
+      { message: 'expected a single settled export button', timeout: 5000 },
+    ).toBe(1);
 
     const [download] = await Promise.all([
       this.page.waitForEvent('download'),
