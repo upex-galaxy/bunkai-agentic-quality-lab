@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-12-17T12:30:21.817Z",
+  "generatedAt": "2026-12-17T12:56:40.973Z",
   "components": {
     "api": [
       {
@@ -306,12 +306,12 @@
           {
             "id": "BK-334",
             "method": "expectAnonymousRedirectToLogin",
-            "line": 302
+            "line": 312
           },
           {
             "id": "BK-336",
             "method": "expectNoShareAffordance",
-            "line": 907
+            "line": 917
           },
           {
             "id": "BK-445",
@@ -321,32 +321,32 @@
           {
             "id": "BK-446",
             "method": "expectZeroAcAuthoringGap",
-            "line": 569
+            "line": 579
           },
           {
             "id": "BK-448",
             "method": "expectNonDisclosureNotFound",
-            "line": 373
+            "line": 383
           },
           {
             "id": "BK-449",
             "method": "expectArchivedAcExcluded",
-            "line": 452
+            "line": 462
           },
           {
             "id": "BK-450",
             "method": "expectGhostAtcExcluded",
-            "line": 501
+            "line": 511
           },
           {
             "id": "BK-451",
             "method": "expectArchivedStoryRendersReadOnly",
-            "line": 539
+            "line": 549
           },
           {
             "id": "BK-452",
             "method": "expectDraftStoryHasNoLifecycleGate",
-            "line": 413
+            "line": 423
           },
           {
             "id": "BK-453",
@@ -356,7 +356,7 @@
           {
             "id": "BK-455",
             "method": "expectAtcRepeatsUnderEachBoundAc",
-            "line": 691
+            "line": 701
           },
           {
             "id": "BK-456",
@@ -366,42 +366,42 @@
           {
             "id": "BK-457",
             "method": "expectRunStatusPillMatchesTerminalStatus",
-            "line": 722
+            "line": 732
           },
           {
             "id": "BK-458",
             "method": "expectInFlightRunNotMisleading",
-            "line": 753
+            "line": 763
           },
           {
             "id": "BK-459",
             "method": "expectDefectsOrderedNewestFirst",
-            "line": 790
+            "line": 800
           },
           {
             "id": "BK-460",
             "method": "expectSharedRunHidesForeignDefect",
-            "line": 824
+            "line": 834
           },
           {
             "id": "BK-461",
             "method": "expectLayerGapCopy",
-            "line": 873
+            "line": 883
           },
           {
             "id": "BK-462",
             "method": "expectUncoveredStripForZeroAtcAc",
-            "line": 621
+            "line": 631
           },
           {
             "id": "BK-463",
             "method": "expectMixedCoverageRendersSideBySide",
-            "line": 655
+            "line": 665
           },
           {
             "id": "BK-464",
             "method": "expectZeroCoverageBannerRenders",
-            "line": 594
+            "line": 604
           }
         ]
       }
