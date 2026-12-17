@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "71b3ff79-63c5-4ef9-ab7c-fae1a0f1e98d",
+    "title": "[BK-258 QA] super caveo clarus terebro",
+    "atc_id": null,
+    "module": {
+      "id": "9ceb7d43-9e4b-4354-9135-2a131e680624",
+      "name": "BK258 Module 1797512597405-W042pL",
+      "path": "bk258-module-1797512597405-w042pl",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "9ceb7d43-9e4b-4354-9135-2a131e680624",
+    "created_at": "2026-12-17T13:03:18.008211+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "ba3deb01-e893-47a8-b02c-ebf91dcc2c55",
+    "updated_at": "2026-12-17T13:03:18.008211+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
