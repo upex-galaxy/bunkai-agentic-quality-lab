@@ -9,8 +9,6 @@ run-name: ${{ github.actor }} triggered TestBuild Checks on ${{ github.ref_name 
 
 on:
   pull_request:
-    branches:
-      - main
 
 env:
   CI: true
@@ -32,9 +30,9 @@ jobs:
           fetch-depth: 1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Install Dependencies
         run: bun install
@@ -49,10 +47,4 @@ jobs:
         run: bun run lint:check
 
       - name: Playwright Compile Check
-        run: bunx playwright test --list
-        # This validates that all test files compile correctly without executing them
-
-      - name: Validate Playwright Config
-        run: |
-          echo "Validating Playwright configuration..."
-          bunx playwright test --config=playwright.config.ts --list > /dev/null 2>&1 && echo "Configuration valid" || echo "Configuration warning detected"
+        run: bun run test --list
