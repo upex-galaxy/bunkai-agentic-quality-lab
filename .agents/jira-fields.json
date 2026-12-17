@@ -1,26 +1,26 @@
 {
   "acceptance_criteria": {
-    "id": "customfield_10085",
+    "id": "customfield_10196",
     "type": "string",
     "name": "✅ Acceptance Criteria (Gherkin)"
   },
   "acceptance_test_plan": {
-    "id": "customfield_10059",
+    "id": "customfield_10095",
     "type": "string",
     "name": "🧪 Acceptance Test Plan (ATP)"
   },
   "acceptance_test_results": {
-    "id": "customfield_10174",
+    "id": "customfield_10114",
     "type": "string",
     "name": "🧪 Acceptance Test Results (ATR)"
   },
   "actual_result": {
-    "id": "customfield_10135",
+    "id": "customfield_10137",
     "type": "string",
     "name": "🐞 Actual Result (Comportamiento)"
   },
   "affected_hardware": {
-    "id": "customfield_10181",
+    "id": "customfield_10154",
     "type": "string",
     "name": "Affected hardware"
   },
@@ -30,58 +30,58 @@
     "name": "Agent Sessions"
   },
   "ai_effort": {
-    "id": null,
+    "id": "customfield_10076",
     "type": "option",
     "name": "AI Effort",
     "options": {
-      "high": null,
-      "low": null,
-      "medium": null
+      "high": "10041",
+      "low": "10039",
+      "medium": "10040"
     }
   },
   "approver_groups": {
-    "id": "customfield_10163",
+    "id": "customfield_10106",
     "type": "array",
     "name": "Approver groups"
   },
   "backout_plan": {
-    "id": "customfield_10115",
+    "id": "customfield_10077",
     "type": "string",
     "name": "Backout plan"
   },
   "business_rules_specification": {
-    "id": "customfield_10165",
+    "id": "customfield_10149",
     "type": "string",
     "name": "🚩Business Rules Specification"
   },
   "category": {
-    "id": "customfield_10118",
+    "id": "customfield_10078",
     "type": "option",
     "name": "Category",
     "options": {}
   },
   "checklist_completed": {
-    "id": "customfield_10075",
+    "id": "customfield_10189",
     "type": "string",
     "name": "Checklist Completed"
   },
   "checklist_content_yaml": {
-    "id": "customfield_10148",
+    "id": "customfield_10088",
     "type": "string",
     "name": "Checklist Content YAML"
   },
   "checklist_text": {
-    "id": "customfield_10146",
+    "id": "customfield_10059",
     "type": "string",
     "name": "Checklist Text"
   },
   "criterios_de_aceptacion": {
-    "id": "customfield_10188",
+    "id": null,
     "type": "string",
     "name": "✅ Criterios de Aceptación"
   },
   "descripcion_del_bug": {
-    "id": "customfield_10053",
+    "id": "customfield_10062",
     "type": "string",
     "name": "DESCRIPCIÓN DEL BUG"
   },
@@ -115,47 +115,47 @@
     "provider": "com.pyxis.greenhopper.jira"
   },
   "error_type": {
-    "id": "customfield_10103",
+    "id": "customfield_10069",
     "type": "option",
     "name": "Error Type",
     "options": {
-      "content": "10071",
-      "crash": "10073",
-      "data": "10074",
-      "functional": "10069",
-      "integration": "10075",
-      "performance": "10072",
-      "security": "10076",
-      "visual": "10070"
+      "content": "10056",
+      "crash": "10058",
+      "data": "10059",
+      "functional": "10054",
+      "integration": "10060",
+      "performance": "10057",
+      "security": "10061",
+      "visual": "10055"
     }
   },
   "evidence": {
-    "id": "customfield_10159",
+    "id": "customfield_10066",
     "type": "string",
     "name": "🧫EVIDENCE"
   },
   "expected_result": {
-    "id": "customfield_10073",
+    "id": "customfield_10187",
     "type": "string",
     "name": "✅ Expected Result (Output)"
   },
   "feature_implementation_plan": {
-    "id": "customfield_10054",
+    "id": "customfield_10091",
     "type": "string",
     "name": "🛠️ Feature Implementation Plan (Dev)"
   },
   "feature_test_plan": {
-    "id": "customfield_10091",
+    "id": "customfield_10197",
     "type": "string",
     "name": "🧪 Feature Test Plan (QA)"
   },
   "fix": {
-    "id": "customfield_10160",
+    "id": "customfield_10067",
     "type": "option",
     "name": "Fix",
     "options": {
-      "bugfix": "10152",
-      "hotfix": "10151"
+      "bugfix": "10088",
+      "hotfix": "10087"
     }
   },
   "flagged": {
@@ -167,26 +167,26 @@
     }
   },
   "frecuency": {
-    "id": "customfield_10170",
+    "id": "customfield_10184",
     "type": "option",
     "name": "FRECUENCY",
     "options": {
-      "ocasional": "10037",
-      "raro": "10038",
-      "siempre": "10036"
+      "ocasional": "10227",
+      "raro": "10228",
+      "siempre": "10226"
     }
   },
   "in_regression_plan": {
-    "id": "customfield_10088",
+    "id": "customfield_10158",
     "type": "option",
     "name": "In Regression Plan (QA)📊",
     "options": {
-      "no": "10229",
-      "yes": "10230"
+      "no": "10125",
+      "yes": "10126"
     }
   },
   "investigation_reason": {
-    "id": "customfield_10079",
+    "id": "customfield_10194",
     "type": "option",
     "name": "Investigation reason",
     "options": {}
@@ -199,60 +199,60 @@
     "provider": "com.pyxis.greenhopper.jira"
   },
   "mockup": {
-    "id": "customfield_10089",
+    "id": "customfield_10104",
     "type": "string",
     "name": "Mockup 🎴"
   },
   "operational_categorization": {
-    "id": "customfield_10129",
+    "id": "customfield_10081",
     "type": "option-with-child",
     "name": "Operational categorization",
     "options": {}
   },
   "out_of_scope": {
-    "id": "customfield_10183",
+    "id": "customfield_10156",
     "type": "string",
     "name": "Out Of Scope 🏴"
   },
   "pending_reason": {
-    "id": "customfield_10092",
+    "id": "customfield_10198",
     "type": "option",
     "name": "Pending reason",
     "options": {}
   },
   "planned_end": {
-    "id": "customfield_10136",
+    "id": "customfield_10083",
     "type": "datetime",
     "name": "Planned end"
   },
   "planned_start": {
-    "id": "customfield_10145",
+    "id": "customfield_10058",
     "type": "datetime",
     "name": "Planned start"
   },
   "precondition": {
-    "id": "customfield_10190",
+    "id": null,
     "type": "string",
     "name": "Precondition"
   },
   "probando_field": {
-    "id": "customfield_10158",
+    "id": "customfield_10178",
     "type": "string",
     "name": "Probando Field"
   },
   "product_categorization": {
-    "id": "customfield_10127",
+    "id": "customfield_10166",
     "type": "option-with-child",
     "name": "Product categorization",
     "options": {}
   },
   "qa_assignee": {
-    "id": "customfield_10117",
+    "id": "customfield_10054",
     "type": "user",
     "name": "QA Assignee"
   },
   "qa_framework": {
-    "id": "customfield_10055",
+    "id": "customfield_10092",
     "type": "option",
     "name": "QA Framework🤖",
     "options": {}
@@ -265,46 +265,46 @@
     "provider": "com.pyxis.greenhopper.jira"
   },
   "repro_steps": {
-    "id": "customfield_10189",
+    "id": null,
     "type": "string",
     "name": "Repro Steps (Input)"
   },
   "reviewer": {
-    "id": "customfield_10113",
+    "id": "customfield_10163",
     "type": "user",
     "name": "Reviewer🔎"
   },
   "scenario": {
-    "id": "customfield_10157",
+    "id": "customfield_10093",
     "type": "option",
     "name": "SCENARIO",
     "options": {}
   },
   "scope": {
-    "id": "customfield_10156",
+    "id": "customfield_10065",
     "type": "string",
     "name": "Scope ⛳"
   },
   "severity": {
-    "id": "customfield_10166",
+    "id": "customfield_10109",
     "type": "option",
     "name": "Severity 🚩",
     "options": {
-      "critica": "10142",
-      "mayor": "10143",
-      "menor": "10145",
-      "moderada": "10144",
-      "trivial": "10146"
+      "critica": "10162",
+      "mayor": "10163",
+      "menor": "10165",
+      "moderada": "10164",
+      "trivial": "10166"
     }
   },
   "source": {
-    "id": "customfield_10132",
+    "id": "customfield_10057",
     "type": "option",
     "name": "Source",
     "options": {}
   },
   "spec_implementation_plan": {
-    "id": "customfield_10106",
+    "id": "customfield_10071",
     "type": "string",
     "name": "🛠️ Spec Implementation Plan (Dev)"
   },
@@ -321,7 +321,7 @@
     "name": "Start date"
   },
   "steps": {
-    "id": "customfield_10180",
+    "id": "customfield_10117",
     "type": "string",
     "name": "STEPS"
   },
@@ -333,12 +333,12 @@
     "provider": "com.pyxis.greenhopper.jira"
   },
   "story_points": {
-    "id": "customfield_10035",
+    "id": "customfield_10036",
     "type": "number",
     "name": "Story Points"
   },
   "story_points_estimation": {
-    "id": "customfield_10100",
+    "id": null,
     "type": "option",
     "name": "Story Points Estimation",
     "options": {}
@@ -363,126 +363,126 @@
     "name": "Team"
   },
   "test_analysis": {
-    "id": "customfield_10167",
+    "id": "customfield_10110",
     "type": "string",
     "name": "🔬 Test Analysis"
   },
   "test_data": {
-    "id": "customfield_10080",
+    "id": "customfield_10152",
     "type": "string",
     "name": "TEST DATA"
   },
   "test_description": {
-    "id": "customfield_10057",
+    "id": "customfield_10146",
     "type": "string",
     "name": "TEST DESCRIPTION"
   },
   "test_design": {
-    "id": "customfield_10155",
+    "id": "customfield_10064",
     "type": "string",
     "name": "Test Design 🧪"
   },
   "test_environment": {
-    "id": "customfield_10111",
+    "id": "customfield_10051",
     "type": "option",
     "name": "Test Environment 📦️",
     "options": {
-      "dev": "10220",
-      "production": "10224",
-      "qa": "10221",
-      "staging": "10223",
-      "uat": "10222"
+      "dev": "10127",
+      "production": "10131",
+      "qa": "10128",
+      "staging": "10130",
+      "uat": "10129"
     }
   },
   "test_outline": {
-    "id": "customfield_10133",
+    "id": "customfield_10168",
     "type": "string",
     "name": "Test Outline 🧪 "
   },
   "test_status": {
-    "id": "customfield_10097",
+    "id": "customfield_10200",
     "type": "option",
     "name": "Test Status🧪",
     "options": {
-      "blocked": "10035",
-      "failed": "10034",
-      "n_r": "10032",
-      "passed": "10033"
+      "blocked": "10144",
+      "failed": "10143",
+      "n_r": "10141",
+      "passed": "10142"
     }
   },
   "test_strategy": {
-    "id": "customfield_10128",
+    "id": "customfield_10136",
     "type": "string",
     "name": "🧪 Test Strategy"
   },
   "to_be_automated": {
-    "id": "customfield_10114",
+    "id": "customfield_10164",
     "type": "option",
     "name": "To Be Automated (QA)🧪",
     "options": {
-      "no": "10141",
-      "yes": "10140"
+      "no": "10021",
+      "yes": "10020"
     }
   },
   "upex_level": {
-    "id": "customfield_10101",
+    "id": "customfield_10047",
     "type": "option",
     "name": "UPEX Level",
     "options": {
-      "l1": "10053",
-      "l2": "10054",
-      "l3": "10055",
-      "l4": "10056"
+      "l1": "10132",
+      "l2": "10133",
+      "l3": "10134",
+      "l4": "10135"
     }
   },
   "urgency": {
-    "id": "customfield_10051",
+    "id": "customfield_10175",
     "type": "option",
     "name": "Urgency",
     "options": {}
   },
   "url_de_web": {
-    "id": "customfield_10191",
+    "id": null,
     "type": "string",
     "name": "URL de Web (Weblink)"
   },
   "vcr_estimation": {
-    "id": "customfield_10153",
+    "id": "customfield_10145",
     "type": "string",
     "name": "💊 VCR Estimation"
   },
   "version_del_sistema": {
-    "id": "customfield_10083",
+    "id": "customfield_10118",
     "type": "string",
     "name": "VERSIÓN DEL SISTEMA"
   },
   "weblink": {
-    "id": "customfield_10086",
+    "id": "customfield_10120",
     "type": "string",
     "name": "Weblink (URL)"
   },
   "workaround": {
-    "id": "customfield_10126",
+    "id": "customfield_10135",
     "type": "string",
     "name": "🚩 Workaround"
   },
   "workflow": {
-    "id": "customfield_10137",
+    "id": "customfield_10170",
     "type": "string",
     "name": "Workflow 🧬"
   },
   "xray_begin_date": {
-    "id": "customfield_10121",
+    "id": "customfield_10079",
     "type": "datetime",
     "name": "Xray Begin Date"
   },
   "xray_end_date": {
-    "id": "customfield_10078",
+    "id": "customfield_10192",
     "type": "datetime",
     "name": "Xray End Date"
   },
   "xray_revision": {
-    "id": "customfield_10168",
+    "id": "customfield_10183",
     "type": "string",
     "name": "Xray Revision"
   }

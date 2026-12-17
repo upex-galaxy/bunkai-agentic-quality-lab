@@ -13,13 +13,8 @@
       "name": "UPEX Feature (US) Workflow"
     },
     "statuses": {
-      "estimation": {
-        "id": "10023",
-        "name": "Estimation",
-        "category": "indeterminate"
-      },
       "in_test": {
-        "id": "10042",
+        "id": "10039",
         "name": "In Test",
         "category": "indeterminate"
       },
@@ -29,52 +24,52 @@
         "category": "indeterminate"
       },
       "ready_for_dev": {
-        "id": "10013",
+        "id": "10011",
         "name": "Ready For Dev",
         "category": "new"
       },
       "ready_for_release": {
-        "id": "10043",
+        "id": "10040",
         "name": "Ready For Release",
         "category": "done"
       },
       "shift_left_qa": {
-        "id": "10041",
+        "id": "10038",
         "name": "Shift-Left QA",
         "category": "indeterminate"
       },
       "ready_for_qa": {
-        "id": "10008",
+        "id": "10006",
         "name": "Ready For QA",
         "category": "new"
       },
       "blocked": {
-        "id": "10027",
+        "id": "10024",
         "name": "BLOCKED",
         "category": "new"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       },
       "qa_approved": {
-        "id": "10021",
+        "id": "10019",
         "name": "QA Approved",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
       "deployed_to_production": {
-        "id": "10044",
+        "id": "10041",
         "name": "Deployed to Production",
         "category": "done"
       },
       "backlog": {
-        "id": "10039",
+        "id": "10036",
         "name": "Backlog",
         "category": "new"
       }
@@ -84,7 +79,7 @@
         "id": "17",
         "name": "ABORTED",
         "from_status_id": null,
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": null,
         "to_canonical": "aborted"
       },
@@ -92,7 +87,7 @@
         "id": "23",
         "name": "Ready For QA",
         "from_status_id": null,
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": null,
         "to_canonical": "ready_for_qa"
       },
@@ -100,7 +95,7 @@
         "id": "24",
         "name": "Ready For Dev",
         "from_status_id": null,
-        "to_status_id": "10013",
+        "to_status_id": "10011",
         "from_canonical": null,
         "to_canonical": "ready_for_dev"
       },
@@ -108,14 +103,14 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10039",
+        "to_status_id": "10036",
         "from_canonical": null,
         "to_canonical": "backlog"
       },
       "start_working": {
         "id": "6",
         "name": "Start working",
-        "from_status_id": "10013",
+        "from_status_id": "10011",
         "to_status_id": "3",
         "from_canonical": "ready_for_dev",
         "to_canonical": "in_progress"
@@ -123,55 +118,31 @@
       "include_in_release": {
         "id": "19",
         "name": "include in release",
-        "from_status_id": "10021",
-        "to_status_id": "10043",
+        "from_status_id": "10019",
+        "to_status_id": "10040",
         "from_canonical": "qa_approved",
         "to_canonical": "ready_for_release"
       },
       "back_from_qa_approved": {
-        "id": "25",
+        "id": "21",
         "name": "back",
-        "from_status_id": "10021",
-        "to_status_id": "10042",
+        "from_status_id": "10019",
+        "to_status_id": "10039",
         "from_canonical": "qa_approved",
         "to_canonical": "in_test"
-      },
-      "estimated_and_ready_to_work": {
-        "id": "4",
-        "name": "Estimated and Ready to work",
-        "from_status_id": "10023",
-        "to_status_id": "10013",
-        "from_canonical": "estimation",
-        "to_canonical": "ready_for_dev"
-      },
-      "back_from_estimation": {
-        "id": "16",
-        "name": "back",
-        "from_status_id": "10023",
-        "to_status_id": "10039",
-        "from_canonical": "estimation",
-        "to_canonical": "backlog"
-      },
-      "needs_quality": {
-        "id": "26",
-        "name": "needs quality",
-        "from_status_id": "10023",
-        "to_status_id": "10041",
-        "from_canonical": "estimation",
-        "to_canonical": "shift_left_qa"
       },
       "back_from_blocked": {
         "id": "21",
         "name": "back",
-        "from_status_id": "10027",
-        "to_status_id": "10042",
+        "from_status_id": "10024",
+        "to_status_id": "10039",
         "from_canonical": "blocked",
         "to_canonical": "in_test"
       },
       "fix_defect": {
         "id": "22",
         "name": "Fix defect",
-        "from_status_id": "10027",
+        "from_status_id": "10024",
         "to_status_id": "3",
         "from_canonical": "blocked",
         "to_canonical": "in_progress"
@@ -179,80 +150,72 @@
       "back_to_dev": {
         "id": "27",
         "name": "back to dev",
-        "from_status_id": "10027",
-        "to_status_id": "10013",
+        "from_status_id": "10024",
+        "to_status_id": "10011",
         "from_canonical": "blocked",
         "to_canonical": "ready_for_dev"
       },
       "qa_sign_off": {
         "id": "10",
         "name": "QA Sign-Off",
-        "from_status_id": "10042",
-        "to_status_id": "10021",
+        "from_status_id": "10039",
+        "to_status_id": "10019",
         "from_canonical": "in_test",
         "to_canonical": "qa_approved"
       },
       "back_from_in_test": {
         "id": "12",
         "name": "back",
-        "from_status_id": "10042",
-        "to_status_id": "10008",
+        "from_status_id": "10039",
+        "to_status_id": "10006",
         "from_canonical": "in_test",
         "to_canonical": "ready_for_qa"
       },
       "defect_reported": {
         "id": "13",
         "name": "defect reported",
-        "from_status_id": "10042",
-        "to_status_id": "10027",
+        "from_status_id": "10039",
+        "to_status_id": "10024",
         "from_canonical": "in_test",
         "to_canonical": "blocked"
       },
       "released": {
         "id": "20",
         "name": "released",
-        "from_status_id": "10043",
-        "to_status_id": "10044",
+        "from_status_id": "10040",
+        "to_status_id": "10041",
         "from_canonical": "ready_for_release",
         "to_canonical": "deployed_to_production"
       },
       "recover": {
         "id": "18",
         "name": "Recover",
-        "from_status_id": "10026",
-        "to_status_id": "10013",
+        "from_status_id": "10023",
+        "to_status_id": "10011",
         "from_canonical": "aborted",
         "to_canonical": "ready_for_dev"
       },
       "deployed": {
         "id": "5",
         "name": "Deployed",
-        "from_status_id": "10034",
-        "to_status_id": "10008",
+        "from_status_id": "10031",
+        "to_status_id": "10006",
         "from_canonical": "in_review",
         "to_canonical": "ready_for_qa"
       },
       "analyze": {
         "id": "2",
         "name": "Analyze",
-        "from_status_id": "10039",
-        "to_status_id": "10041",
+        "from_status_id": "10036",
+        "to_status_id": "10038",
         "from_canonical": "backlog",
         "to_canonical": "shift_left_qa"
-      },
-      "ready_to_estimate": {
-        "id": "15",
-        "name": "Ready to Estimate",
-        "from_status_id": "10039",
-        "to_status_id": "10023",
-        "from_canonical": "backlog",
-        "to_canonical": "estimation"
       },
       "pull_request": {
         "id": "7",
         "name": "Pull Request",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -260,7 +223,7 @@
         "id": "8",
         "name": "Pushed",
         "from_status_id": "3",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "in_progress",
         "to_canonical": "ready_for_qa"
       },
@@ -268,31 +231,31 @@
         "id": "11",
         "name": "back",
         "from_status_id": "3",
-        "to_status_id": "10013",
+        "to_status_id": "10011",
         "from_canonical": "in_progress",
         "to_canonical": "ready_for_dev"
       },
       "refined": {
         "id": "3",
         "name": "refiened",
-        "from_status_id": "10041",
-        "to_status_id": "10013",
+        "from_status_id": "10038",
+        "to_status_id": "10011",
         "from_canonical": "shift_left_qa",
         "to_canonical": "ready_for_dev"
       },
       "back_from_shift_left_qa": {
         "id": "14",
         "name": "back",
-        "from_status_id": "10041",
-        "to_status_id": "10039",
+        "from_status_id": "10038",
+        "to_status_id": "10036",
         "from_canonical": "shift_left_qa",
         "to_canonical": "backlog"
       },
       "start_testing": {
         "id": "9",
         "name": "Start Testing",
-        "from_status_id": "10008",
-        "to_status_id": "10042",
+        "from_status_id": "10006",
+        "to_status_id": "10039",
         "from_canonical": "ready_for_qa",
         "to_canonical": "in_test"
       }
@@ -300,7 +263,7 @@
   },
   "bug": {
     "jira_issue_type": {
-      "id": "10018",
+      "id": "10017",
       "name": "Bug"
     },
     "workflow_scheme": {
@@ -318,17 +281,17 @@
         "category": "new"
       },
       "cannot_reproduce": {
-        "id": "10045",
+        "id": "10042",
         "name": "Cannot Reproduce",
         "category": "done"
       },
       "enhancement": {
-        "id": "10024",
+        "id": "10021",
         "name": "Enhancement",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
@@ -343,27 +306,27 @@
         "category": "done"
       },
       "duplicated": {
-        "id": "10017",
+        "id": "10015",
         "name": "Duplicated",
         "category": "done"
       },
       "ready_for_qa": {
-        "id": "10008",
+        "id": "10006",
         "name": "Ready For QA",
         "category": "new"
       },
       "deferred": {
-        "id": "10016",
+        "id": "10014",
         "name": "Deferred",
         "category": "indeterminate"
       },
       "rejected": {
-        "id": "10020",
+        "id": "10018",
         "name": "REJECTED",
         "category": "done"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       }
@@ -373,7 +336,7 @@
         "id": "3",
         "name": "ABORTED",
         "from_status_id": null,
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": null,
         "to_canonical": "aborted"
       },
@@ -397,7 +360,7 @@
         "id": "8",
         "name": "is CNR",
         "from_status_id": "1",
-        "to_status_id": "10045",
+        "to_status_id": "10042",
         "from_canonical": "open",
         "to_canonical": "cannot_reproduce"
       },
@@ -405,7 +368,7 @@
         "id": "51",
         "name": "defer",
         "from_status_id": "1",
-        "to_status_id": "10016",
+        "to_status_id": "10014",
         "from_canonical": "open",
         "to_canonical": "deferred"
       },
@@ -413,7 +376,7 @@
         "id": "71",
         "name": "is duplicated",
         "from_status_id": "1",
-        "to_status_id": "10017",
+        "to_status_id": "10015",
         "from_canonical": "open",
         "to_canonical": "duplicated"
       },
@@ -421,7 +384,7 @@
         "id": "111",
         "name": "is WAD",
         "from_status_id": "1",
-        "to_status_id": "10020",
+        "to_status_id": "10018",
         "from_canonical": "open",
         "to_canonical": "rejected"
       },
@@ -437,14 +400,14 @@
         "id": "141",
         "name": "is not a Bug",
         "from_status_id": "1",
-        "to_status_id": "10024",
+        "to_status_id": "10021",
         "from_canonical": "open",
         "to_canonical": "enhancement"
       },
       "resume_fix": {
         "id": "6",
         "name": "resume fix",
-        "from_status_id": "10016",
+        "from_status_id": "10014",
         "to_status_id": "3",
         "from_canonical": "deferred",
         "to_canonical": "in_progress"
@@ -452,8 +415,8 @@
       "fixed_and_deployed": {
         "id": "31",
         "name": "Fixed & Deployed",
-        "from_status_id": "10034",
-        "to_status_id": "10008",
+        "from_status_id": "10031",
+        "to_status_id": "10006",
         "from_canonical": "in_review",
         "to_canonical": "ready_for_qa"
       },
@@ -461,7 +424,7 @@
         "id": "2",
         "name": "Pull Request",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -469,7 +432,7 @@
         "id": "5",
         "name": "Hard pushed",
         "from_status_id": "3",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "in_progress",
         "to_canonical": "ready_for_qa"
       },
@@ -477,14 +440,14 @@
         "id": "7",
         "name": "back",
         "from_status_id": "6",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "closed",
         "to_canonical": "ready_for_qa"
       },
       "retest_passed": {
         "id": "41",
         "name": "ReTest Passed",
-        "from_status_id": "10008",
+        "from_status_id": "10006",
         "to_status_id": "6",
         "from_canonical": "ready_for_qa",
         "to_canonical": "closed"
@@ -506,52 +469,52 @@
     },
     "statuses": {
       "ready": {
-        "id": "10014",
+        "id": "10012",
         "name": "READY",
         "category": "done"
       },
       "manual": {
-        "id": "10037",
+        "id": "10034",
         "name": "MANUAL",
         "category": "done"
       },
       "draft": {
-        "id": "10033",
+        "id": "10030",
         "name": "Draft",
         "category": "new"
       },
       "deprecated": {
-        "id": "10038",
+        "id": "10035",
         "name": "DEPRECATED",
         "category": "done"
       },
       "in_automation": {
-        "id": "10035",
+        "id": "10032",
         "name": "In Automation",
         "category": "indeterminate"
       },
       "automated": {
-        "id": "10030",
+        "id": "10027",
         "name": "AUTOMATED",
         "category": "done"
       },
       "candidate": {
-        "id": "10031",
+        "id": "10028",
         "name": "Candidate",
         "category": "new"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       },
       "in_design": {
-        "id": "10018",
+        "id": "10016",
         "name": "In Design",
         "category": "indeterminate"
       },
       "pull_request": {
-        "id": "10036",
+        "id": "10033",
         "name": "Pull Request",
         "category": "indeterminate"
       }
@@ -561,7 +524,7 @@
         "id": "231",
         "name": "Deprecated",
         "from_status_id": null,
-        "to_status_id": "10038",
+        "to_status_id": "10035",
         "from_canonical": null,
         "to_canonical": "deprecated"
       },
@@ -569,191 +532,191 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10033",
+        "to_status_id": "10030",
         "from_canonical": null,
         "to_canonical": "draft"
       },
       "automation_review_from_draft": {
         "id": "101",
         "name": "automation review",
-        "from_status_id": "10033",
-        "to_status_id": "10034",
+        "from_status_id": "10030",
+        "to_status_id": "10031",
         "from_canonical": "draft",
         "to_canonical": "in_review"
       },
       "start_design": {
         "id": "221",
         "name": "start design",
-        "from_status_id": "10033",
-        "to_status_id": "10018",
+        "from_status_id": "10030",
+        "to_status_id": "10016",
         "from_canonical": "draft",
         "to_canonical": "in_design"
       },
       "ready_to_run": {
         "id": "241",
         "name": "ready to run",
-        "from_status_id": "10018",
-        "to_status_id": "10014",
+        "from_status_id": "10016",
+        "to_status_id": "10012",
         "from_canonical": "in_design",
         "to_canonical": "ready"
       },
       "back_from_in_design": {
         "id": "301",
         "name": "back",
-        "from_status_id": "10018",
-        "to_status_id": "10033",
+        "from_status_id": "10016",
+        "to_status_id": "10030",
         "from_canonical": "in_design",
         "to_canonical": "draft"
       },
       "automation_review_from_ready": {
-        "id": "251",
+        "id": "101",
         "name": "automation review",
-        "from_status_id": "10014",
-        "to_status_id": "10034",
+        "from_status_id": "10012",
+        "to_status_id": "10031",
         "from_canonical": "ready",
         "to_canonical": "in_review"
       },
       "for_manual": {
         "id": "281",
         "name": "for manual",
-        "from_status_id": "10014",
-        "to_status_id": "10037",
+        "from_status_id": "10012",
+        "to_status_id": "10034",
         "from_canonical": "ready",
         "to_canonical": "manual"
       },
       "back_from_ready": {
         "id": "311",
         "name": "back",
-        "from_status_id": "10014",
-        "to_status_id": "10018",
+        "from_status_id": "10012",
+        "to_status_id": "10016",
         "from_canonical": "ready",
         "to_canonical": "in_design"
       },
       "merged": {
         "id": "151",
         "name": "merged",
-        "from_status_id": "10036",
-        "to_status_id": "10030",
+        "from_status_id": "10033",
+        "to_status_id": "10027",
         "from_canonical": "pull_request",
         "to_canonical": "automated"
       },
       "back_from_pull_request": {
         "id": "351",
         "name": "back",
-        "from_status_id": "10036",
-        "to_status_id": "10035",
+        "from_status_id": "10033",
+        "to_status_id": "10032",
         "from_canonical": "pull_request",
         "to_canonical": "in_automation"
       },
       "approve_to_automate": {
         "id": "111",
         "name": "approve to automate",
-        "from_status_id": "10034",
-        "to_status_id": "10031",
+        "from_status_id": "10031",
+        "to_status_id": "10028",
         "from_canonical": "in_review",
         "to_canonical": "candidate"
       },
       "back_from_in_review": {
         "id": "321",
         "name": "back",
-        "from_status_id": "10034",
-        "to_status_id": "10014",
+        "from_status_id": "10031",
+        "to_status_id": "10012",
         "from_canonical": "in_review",
         "to_canonical": "ready"
       },
       "start_automation": {
         "id": "121",
         "name": "start automation",
-        "from_status_id": "10031",
-        "to_status_id": "10035",
+        "from_status_id": "10028",
+        "to_status_id": "10032",
         "from_canonical": "candidate",
         "to_canonical": "in_automation"
       },
       "manual_execution_from_candidate": {
         "id": "131",
         "name": "manual execution",
-        "from_status_id": "10031",
-        "to_status_id": "10037",
+        "from_status_id": "10028",
+        "to_status_id": "10034",
         "from_canonical": "candidate",
         "to_canonical": "manual"
       },
       "back_from_candidate": {
         "id": "331",
         "name": "back",
-        "from_status_id": "10031",
-        "to_status_id": "10034",
+        "from_status_id": "10028",
+        "to_status_id": "10031",
         "from_canonical": "candidate",
         "to_canonical": "in_review"
       },
       "manual_execution_from_automated": {
-        "id": "161",
+        "id": "131",
         "name": "manual execution",
-        "from_status_id": "10030",
-        "to_status_id": "10037",
+        "from_status_id": "10027",
+        "to_status_id": "10034",
         "from_canonical": "automated",
         "to_canonical": "manual"
       },
       "fix": {
         "id": "361",
         "name": "Fix",
-        "from_status_id": "10030",
-        "to_status_id": "10036",
+        "from_status_id": "10027",
+        "to_status_id": "10033",
         "from_canonical": "automated",
         "to_canonical": "pull_request"
       },
       "automation_review_from_manual": {
-        "id": "2",
+        "id": "101",
         "name": "automation review",
-        "from_status_id": "10037",
-        "to_status_id": "10034",
+        "from_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "manual",
         "to_canonical": "in_review"
       },
       "automated": {
         "id": "3",
         "name": "automated",
-        "from_status_id": "10037",
-        "to_status_id": "10030",
+        "from_status_id": "10034",
+        "to_status_id": "10027",
         "from_canonical": "manual",
         "to_canonical": "automated"
       },
       "for_automation": {
         "id": "291",
         "name": "for automation",
-        "from_status_id": "10037",
-        "to_status_id": "10031",
+        "from_status_id": "10034",
+        "to_status_id": "10028",
         "from_canonical": "manual",
         "to_canonical": "candidate"
       },
       "recover": {
         "id": "271",
         "name": "recover",
-        "from_status_id": "10038",
-        "to_status_id": "10033",
+        "from_status_id": "10035",
+        "to_status_id": "10030",
         "from_canonical": "deprecated",
         "to_canonical": "draft"
       },
       "create_pr": {
         "id": "141",
         "name": "create PR",
-        "from_status_id": "10035",
-        "to_status_id": "10036",
+        "from_status_id": "10032",
+        "to_status_id": "10033",
         "from_canonical": "in_automation",
         "to_canonical": "pull_request"
       },
       "back_from_in_automation": {
         "id": "341",
         "name": "back",
-        "from_status_id": "10035",
-        "to_status_id": "10031",
+        "from_status_id": "10032",
+        "to_status_id": "10028",
         "from_canonical": "in_automation",
         "to_canonical": "candidate"
       },
       "automated_from_manual": {
         "id": "3",
         "name": "automated",
-        "from_status_id": "10037",
-        "to_status_id": "10030",
+        "from_status_id": "10034",
+        "to_status_id": "10027",
         "from_canonical": "manual",
         "to_canonical": "automated"
       }
@@ -779,22 +742,22 @@
         "category": "indeterminate"
       },
       "planning": {
-        "id": "10009",
+        "id": "10007",
         "name": "Planning",
         "category": "indeterminate"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
       "done": {
-        "id": "10040",
+        "id": "10037",
         "name": "Done",
         "category": "done"
       },
       "backlog": {
-        "id": "10039",
+        "id": "10036",
         "name": "Backlog",
         "category": "new"
       }
@@ -804,7 +767,7 @@
         "id": "4",
         "name": "ABORTED",
         "from_status_id": null,
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": null,
         "to_canonical": "aborted"
       },
@@ -812,7 +775,7 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10039",
+        "to_status_id": "10036",
         "from_canonical": null,
         "to_canonical": "backlog"
       },
@@ -820,22 +783,22 @@
         "id": "2",
         "name": "complete",
         "from_status_id": "3",
-        "to_status_id": "10040",
+        "to_status_id": "10037",
         "from_canonical": "in_progress",
         "to_canonical": "done"
       },
       "plan": {
         "id": "3",
         "name": "plan",
-        "from_status_id": "10039",
-        "to_status_id": "10009",
+        "from_status_id": "10036",
+        "to_status_id": "10007",
         "from_canonical": "backlog",
         "to_canonical": "planning"
       },
       "ready_to_work": {
         "id": "21",
         "name": "ready to work",
-        "from_status_id": "10009",
+        "from_status_id": "10007",
         "to_status_id": "3",
         "from_canonical": "planning",
         "to_canonical": "in_progress"
@@ -844,7 +807,7 @@
   },
   "defect": {
     "jira_issue_type": {
-      "id": "10022",
+      "id": "10019",
       "name": "Defect"
     },
     "workflow_scheme": {
@@ -862,17 +825,17 @@
         "category": "new"
       },
       "cannot_reproduce": {
-        "id": "10045",
+        "id": "10042",
         "name": "Cannot Reproduce",
         "category": "done"
       },
       "enhancement": {
-        "id": "10024",
+        "id": "10021",
         "name": "Enhancement",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
@@ -887,27 +850,27 @@
         "category": "done"
       },
       "duplicated": {
-        "id": "10017",
+        "id": "10015",
         "name": "Duplicated",
         "category": "done"
       },
       "ready_for_qa": {
-        "id": "10008",
+        "id": "10006",
         "name": "Ready For QA",
         "category": "new"
       },
       "deferred": {
-        "id": "10016",
+        "id": "10014",
         "name": "Deferred",
         "category": "indeterminate"
       },
       "rejected": {
-        "id": "10020",
+        "id": "10018",
         "name": "REJECTED",
         "category": "done"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       }
@@ -917,7 +880,7 @@
         "id": "3",
         "name": "ABORTED",
         "from_status_id": null,
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": null,
         "to_canonical": "aborted"
       },
@@ -941,7 +904,7 @@
         "id": "8",
         "name": "is CNR",
         "from_status_id": "1",
-        "to_status_id": "10045",
+        "to_status_id": "10042",
         "from_canonical": "open",
         "to_canonical": "cannot_reproduce"
       },
@@ -949,7 +912,7 @@
         "id": "51",
         "name": "defer",
         "from_status_id": "1",
-        "to_status_id": "10016",
+        "to_status_id": "10014",
         "from_canonical": "open",
         "to_canonical": "deferred"
       },
@@ -957,7 +920,7 @@
         "id": "71",
         "name": "is duplicated",
         "from_status_id": "1",
-        "to_status_id": "10017",
+        "to_status_id": "10015",
         "from_canonical": "open",
         "to_canonical": "duplicated"
       },
@@ -965,7 +928,7 @@
         "id": "111",
         "name": "is WAD",
         "from_status_id": "1",
-        "to_status_id": "10020",
+        "to_status_id": "10018",
         "from_canonical": "open",
         "to_canonical": "rejected"
       },
@@ -981,14 +944,14 @@
         "id": "141",
         "name": "is not a Bug",
         "from_status_id": "1",
-        "to_status_id": "10024",
+        "to_status_id": "10021",
         "from_canonical": "open",
         "to_canonical": "enhancement"
       },
       "resume_fix": {
         "id": "6",
         "name": "resume fix",
-        "from_status_id": "10016",
+        "from_status_id": "10014",
         "to_status_id": "3",
         "from_canonical": "deferred",
         "to_canonical": "in_progress"
@@ -996,8 +959,8 @@
       "fixed_and_deployed": {
         "id": "31",
         "name": "Fixed & Deployed",
-        "from_status_id": "10034",
-        "to_status_id": "10008",
+        "from_status_id": "10031",
+        "to_status_id": "10006",
         "from_canonical": "in_review",
         "to_canonical": "ready_for_qa"
       },
@@ -1005,7 +968,7 @@
         "id": "2",
         "name": "Pull Request",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -1013,7 +976,7 @@
         "id": "5",
         "name": "Hard pushed",
         "from_status_id": "3",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "in_progress",
         "to_canonical": "ready_for_qa"
       },
@@ -1021,14 +984,14 @@
         "id": "7",
         "name": "back",
         "from_status_id": "6",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "closed",
         "to_canonical": "ready_for_qa"
       },
       "retest_passed": {
         "id": "41",
         "name": "ReTest Passed",
-        "from_status_id": "10008",
+        "from_status_id": "10006",
         "to_status_id": "6",
         "from_canonical": "ready_for_qa",
         "to_canonical": "closed"
@@ -1037,7 +1000,7 @@
   },
   "improvement": {
     "jira_issue_type": {
-      "id": "10021",
+      "id": "10018",
       "name": "Improvement"
     },
     "workflow_scheme": {
@@ -1055,17 +1018,17 @@
         "category": "new"
       },
       "cannot_reproduce": {
-        "id": "10045",
+        "id": "10042",
         "name": "Cannot Reproduce",
         "category": "done"
       },
       "enhancement": {
-        "id": "10024",
+        "id": "10021",
         "name": "Enhancement",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
@@ -1080,27 +1043,27 @@
         "category": "done"
       },
       "duplicated": {
-        "id": "10017",
+        "id": "10015",
         "name": "Duplicated",
         "category": "done"
       },
       "ready_for_qa": {
-        "id": "10008",
+        "id": "10006",
         "name": "Ready For QA",
         "category": "new"
       },
       "deferred": {
-        "id": "10016",
+        "id": "10014",
         "name": "Deferred",
         "category": "indeterminate"
       },
       "rejected": {
-        "id": "10020",
+        "id": "10018",
         "name": "REJECTED",
         "category": "done"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       }
@@ -1110,7 +1073,7 @@
         "id": "3",
         "name": "ABORTED",
         "from_status_id": null,
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": null,
         "to_canonical": "aborted"
       },
@@ -1134,7 +1097,7 @@
         "id": "8",
         "name": "is CNR",
         "from_status_id": "1",
-        "to_status_id": "10045",
+        "to_status_id": "10042",
         "from_canonical": "open",
         "to_canonical": "cannot_reproduce"
       },
@@ -1142,7 +1105,7 @@
         "id": "51",
         "name": "defer",
         "from_status_id": "1",
-        "to_status_id": "10016",
+        "to_status_id": "10014",
         "from_canonical": "open",
         "to_canonical": "deferred"
       },
@@ -1150,7 +1113,7 @@
         "id": "71",
         "name": "is duplicated",
         "from_status_id": "1",
-        "to_status_id": "10017",
+        "to_status_id": "10015",
         "from_canonical": "open",
         "to_canonical": "duplicated"
       },
@@ -1158,7 +1121,7 @@
         "id": "111",
         "name": "is WAD",
         "from_status_id": "1",
-        "to_status_id": "10020",
+        "to_status_id": "10018",
         "from_canonical": "open",
         "to_canonical": "rejected"
       },
@@ -1174,14 +1137,14 @@
         "id": "141",
         "name": "is not a Bug",
         "from_status_id": "1",
-        "to_status_id": "10024",
+        "to_status_id": "10021",
         "from_canonical": "open",
         "to_canonical": "enhancement"
       },
       "resume_fix": {
         "id": "6",
         "name": "resume fix",
-        "from_status_id": "10016",
+        "from_status_id": "10014",
         "to_status_id": "3",
         "from_canonical": "deferred",
         "to_canonical": "in_progress"
@@ -1189,8 +1152,8 @@
       "fixed_and_deployed": {
         "id": "31",
         "name": "Fixed & Deployed",
-        "from_status_id": "10034",
-        "to_status_id": "10008",
+        "from_status_id": "10031",
+        "to_status_id": "10006",
         "from_canonical": "in_review",
         "to_canonical": "ready_for_qa"
       },
@@ -1198,7 +1161,7 @@
         "id": "2",
         "name": "Pull Request",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -1206,7 +1169,7 @@
         "id": "5",
         "name": "Hard pushed",
         "from_status_id": "3",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "in_progress",
         "to_canonical": "ready_for_qa"
       },
@@ -1214,14 +1177,14 @@
         "id": "7",
         "name": "back",
         "from_status_id": "6",
-        "to_status_id": "10008",
+        "to_status_id": "10006",
         "from_canonical": "closed",
         "to_canonical": "ready_for_qa"
       },
       "retest_passed": {
         "id": "41",
         "name": "ReTest Passed",
-        "from_status_id": "10008",
+        "from_status_id": "10006",
         "to_status_id": "6",
         "from_canonical": "ready_for_qa",
         "to_canonical": "closed"
@@ -1230,7 +1193,7 @@
   },
   "tech_story": {
     "jira_issue_type": {
-      "id": "10019",
+      "id": "10022",
       "name": "Tech Story"
     },
     "workflow_scheme": {
@@ -1243,17 +1206,17 @@
     },
     "statuses": {
       "completed": {
-        "id": "10010",
+        "id": "10008",
         "name": "Completed",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
       "to_do": {
-        "id": "10028",
+        "id": "10025",
         "name": "To Do",
         "category": "new"
       },
@@ -1263,22 +1226,22 @@
         "category": "indeterminate"
       },
       "fixed": {
-        "id": "10029",
+        "id": "10026",
         "name": "FIXED",
         "category": "done"
       },
       "automated": {
-        "id": "10030",
+        "id": "10027",
         "name": "AUTOMATED",
         "category": "done"
       },
       "blocked": {
-        "id": "10027",
+        "id": "10024",
         "name": "BLOCKED",
         "category": "new"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       }
@@ -1288,14 +1251,14 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10028",
+        "to_status_id": "10025",
         "from_canonical": null,
         "to_canonical": "to_do"
       },
       "recover_from_blocked": {
         "id": "411",
         "name": "Recover",
-        "from_status_id": "10027",
+        "from_status_id": "10024",
         "to_status_id": "3",
         "from_canonical": "blocked",
         "to_canonical": "in_progress"
@@ -1303,23 +1266,23 @@
       "back_from_completed": {
         "id": "401",
         "name": "Back",
-        "from_status_id": "10010",
-        "to_status_id": "10034",
+        "from_status_id": "10008",
+        "to_status_id": "10031",
         "from_canonical": "completed",
         "to_canonical": "in_review"
       },
       "recovered": {
         "id": "271",
         "name": "Recovered",
-        "from_status_id": "10026",
-        "to_status_id": "10028",
+        "from_status_id": "10023",
+        "to_status_id": "10025",
         "from_canonical": "aborted",
         "to_canonical": "to_do"
       },
       "start_working": {
         "id": "321",
         "name": "Start Working",
-        "from_status_id": "10028",
+        "from_status_id": "10025",
         "to_status_id": "3",
         "from_canonical": "to_do",
         "to_canonical": "in_progress"
@@ -1327,16 +1290,16 @@
       "back_from_fixed": {
         "id": "381",
         "name": "Back",
-        "from_status_id": "10029",
-        "to_status_id": "10034",
+        "from_status_id": "10026",
+        "to_status_id": "10031",
         "from_canonical": "fixed",
         "to_canonical": "in_review"
       },
       "back_from_automated": {
         "id": "391",
         "name": "Back",
-        "from_status_id": "10030",
-        "to_status_id": "10034",
+        "from_status_id": "10027",
+        "to_status_id": "10031",
         "from_canonical": "automated",
         "to_canonical": "in_review"
       },
@@ -1344,7 +1307,7 @@
         "id": "81",
         "name": "Renew",
         "from_status_id": "3",
-        "to_status_id": "10028",
+        "to_status_id": "10025",
         "from_canonical": "in_progress",
         "to_canonical": "to_do"
       },
@@ -1352,7 +1315,7 @@
         "id": "251",
         "name": "Abort",
         "from_status_id": "3",
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": "in_progress",
         "to_canonical": "aborted"
       },
@@ -1360,7 +1323,7 @@
         "id": "331",
         "name": "Ready",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -1368,38 +1331,38 @@
         "id": "341",
         "name": "Blocked",
         "from_status_id": "3",
-        "to_status_id": "10027",
+        "to_status_id": "10024",
         "from_canonical": "in_progress",
         "to_canonical": "blocked"
       },
       "fix": {
         "id": "351",
         "name": "Fix",
-        "from_status_id": "10034",
-        "to_status_id": "10029",
+        "from_status_id": "10031",
+        "to_status_id": "10026",
         "from_canonical": "in_review",
         "to_canonical": "fixed"
       },
       "complete": {
         "id": "361",
         "name": "Complete",
-        "from_status_id": "10034",
-        "to_status_id": "10010",
+        "from_status_id": "10031",
+        "to_status_id": "10008",
         "from_canonical": "in_review",
         "to_canonical": "completed"
       },
       "test_finished": {
         "id": "371",
         "name": "Test Finished",
-        "from_status_id": "10034",
-        "to_status_id": "10030",
+        "from_status_id": "10031",
+        "to_status_id": "10027",
         "from_canonical": "in_review",
         "to_canonical": "automated"
       },
       "recover_from_in_review": {
         "id": "421",
         "name": "Recover",
-        "from_status_id": "10034",
+        "from_status_id": "10031",
         "to_status_id": "3",
         "from_canonical": "in_review",
         "to_canonical": "in_progress"
@@ -1421,17 +1384,17 @@
     },
     "statuses": {
       "completed": {
-        "id": "10010",
+        "id": "10008",
         "name": "Completed",
         "category": "done"
       },
       "aborted": {
-        "id": "10026",
+        "id": "10023",
         "name": "ABORTED",
         "category": "done"
       },
       "to_do": {
-        "id": "10028",
+        "id": "10025",
         "name": "To Do",
         "category": "new"
       },
@@ -1441,22 +1404,22 @@
         "category": "indeterminate"
       },
       "fixed": {
-        "id": "10029",
+        "id": "10026",
         "name": "FIXED",
         "category": "done"
       },
       "automated": {
-        "id": "10030",
+        "id": "10027",
         "name": "AUTOMATED",
         "category": "done"
       },
       "blocked": {
-        "id": "10027",
+        "id": "10024",
         "name": "BLOCKED",
         "category": "new"
       },
       "in_review": {
-        "id": "10034",
+        "id": "10031",
         "name": "In Review",
         "category": "indeterminate"
       }
@@ -1466,14 +1429,14 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10028",
+        "to_status_id": "10025",
         "from_canonical": null,
         "to_canonical": "to_do"
       },
       "recover_from_blocked": {
         "id": "411",
         "name": "Recover",
-        "from_status_id": "10027",
+        "from_status_id": "10024",
         "to_status_id": "3",
         "from_canonical": "blocked",
         "to_canonical": "in_progress"
@@ -1481,23 +1444,23 @@
       "back_from_completed": {
         "id": "401",
         "name": "Back",
-        "from_status_id": "10010",
-        "to_status_id": "10034",
+        "from_status_id": "10008",
+        "to_status_id": "10031",
         "from_canonical": "completed",
         "to_canonical": "in_review"
       },
       "recovered": {
         "id": "271",
         "name": "Recovered",
-        "from_status_id": "10026",
-        "to_status_id": "10028",
+        "from_status_id": "10023",
+        "to_status_id": "10025",
         "from_canonical": "aborted",
         "to_canonical": "to_do"
       },
       "start_working": {
         "id": "321",
         "name": "Start Working",
-        "from_status_id": "10028",
+        "from_status_id": "10025",
         "to_status_id": "3",
         "from_canonical": "to_do",
         "to_canonical": "in_progress"
@@ -1505,16 +1468,16 @@
       "back_from_fixed": {
         "id": "381",
         "name": "Back",
-        "from_status_id": "10029",
-        "to_status_id": "10034",
+        "from_status_id": "10026",
+        "to_status_id": "10031",
         "from_canonical": "fixed",
         "to_canonical": "in_review"
       },
       "back_from_automated": {
         "id": "391",
         "name": "Back",
-        "from_status_id": "10030",
-        "to_status_id": "10034",
+        "from_status_id": "10027",
+        "to_status_id": "10031",
         "from_canonical": "automated",
         "to_canonical": "in_review"
       },
@@ -1522,7 +1485,7 @@
         "id": "81",
         "name": "Renew",
         "from_status_id": "3",
-        "to_status_id": "10028",
+        "to_status_id": "10025",
         "from_canonical": "in_progress",
         "to_canonical": "to_do"
       },
@@ -1530,7 +1493,7 @@
         "id": "251",
         "name": "Abort",
         "from_status_id": "3",
-        "to_status_id": "10026",
+        "to_status_id": "10023",
         "from_canonical": "in_progress",
         "to_canonical": "aborted"
       },
@@ -1538,7 +1501,7 @@
         "id": "331",
         "name": "Ready",
         "from_status_id": "3",
-        "to_status_id": "10034",
+        "to_status_id": "10031",
         "from_canonical": "in_progress",
         "to_canonical": "in_review"
       },
@@ -1546,38 +1509,38 @@
         "id": "341",
         "name": "Blocked",
         "from_status_id": "3",
-        "to_status_id": "10027",
+        "to_status_id": "10024",
         "from_canonical": "in_progress",
         "to_canonical": "blocked"
       },
       "fix": {
         "id": "351",
         "name": "Fix",
-        "from_status_id": "10034",
-        "to_status_id": "10029",
+        "from_status_id": "10031",
+        "to_status_id": "10026",
         "from_canonical": "in_review",
         "to_canonical": "fixed"
       },
       "complete": {
         "id": "361",
         "name": "Complete",
-        "from_status_id": "10034",
-        "to_status_id": "10010",
+        "from_status_id": "10031",
+        "to_status_id": "10008",
         "from_canonical": "in_review",
         "to_canonical": "completed"
       },
       "test_finished": {
         "id": "371",
         "name": "Test Finished",
-        "from_status_id": "10034",
-        "to_status_id": "10030",
+        "from_status_id": "10031",
+        "to_status_id": "10027",
         "from_canonical": "in_review",
         "to_canonical": "automated"
       },
       "recover_from_in_review": {
-        "id": "421",
+        "id": "411",
         "name": "Recover",
-        "from_status_id": "10034",
+        "from_status_id": "10031",
         "to_status_id": "3",
         "from_canonical": "in_review",
         "to_canonical": "in_progress"
@@ -1599,22 +1562,22 @@
     },
     "statuses": {
       "completed": {
-        "id": "10010",
+        "id": "10008",
         "name": "Completed",
         "category": "done"
       },
       "ready": {
-        "id": "10014",
+        "id": "10012",
         "name": "READY",
         "category": "done"
       },
       "planning": {
-        "id": "10009",
+        "id": "10007",
         "name": "Planning",
         "category": "indeterminate"
       },
       "plan_automated": {
-        "id": "10032",
+        "id": "10029",
         "name": "Plan Automated",
         "category": "done"
       }
@@ -1624,7 +1587,7 @@
         "id": "31",
         "name": "Planned",
         "from_status_id": null,
-        "to_status_id": "10032",
+        "to_status_id": "10029",
         "from_canonical": null,
         "to_canonical": "plan_automated"
       },
@@ -1632,31 +1595,31 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10009",
+        "to_status_id": "10007",
         "from_canonical": null,
         "to_canonical": "planning"
       },
       "complete": {
         "id": "11",
         "name": "Complete",
-        "from_status_id": "10014",
-        "to_status_id": "10010",
+        "from_status_id": "10012",
+        "to_status_id": "10008",
         "from_canonical": "ready",
         "to_canonical": "completed"
       },
       "designed": {
         "id": "21",
         "name": "Designed",
-        "from_status_id": "10009",
-        "to_status_id": "10014",
+        "from_status_id": "10007",
+        "to_status_id": "10012",
         "from_canonical": "planning",
         "to_canonical": "ready"
       },
       "ready_to_execute": {
         "id": "41",
         "name": "Ready to Execute",
-        "from_status_id": "10032",
-        "to_status_id": "10014",
+        "from_status_id": "10029",
+        "to_status_id": "10012",
         "from_canonical": "plan_automated",
         "to_canonical": "ready"
       }
@@ -1677,12 +1640,12 @@
     },
     "statuses": {
       "active": {
-        "id": "10019",
+        "id": "10017",
         "name": "ACTIVE",
         "category": "indeterminate"
       },
       "close": {
-        "id": "10015",
+        "id": "10013",
         "name": "Close",
         "category": "done"
       }
@@ -1692,23 +1655,23 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10019",
+        "to_status_id": "10017",
         "from_canonical": null,
         "to_canonical": "active"
       },
       "reactive": {
         "id": "21",
         "name": "Reactive",
-        "from_status_id": "10015",
-        "to_status_id": "10019",
+        "from_status_id": "10013",
+        "to_status_id": "10017",
         "from_canonical": "close",
         "to_canonical": "active"
       },
       "complete": {
         "id": "11",
         "name": "Complete",
-        "from_status_id": "10019",
-        "to_status_id": "10015",
+        "from_status_id": "10017",
+        "to_status_id": "10013",
         "from_canonical": "active",
         "to_canonical": "close"
       }
@@ -1729,12 +1692,12 @@
     },
     "statuses": {
       "active": {
-        "id": "10019",
+        "id": "10017",
         "name": "ACTIVE",
         "category": "indeterminate"
       },
       "close": {
-        "id": "10015",
+        "id": "10013",
         "name": "Close",
         "category": "done"
       }
@@ -1744,23 +1707,23 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10019",
+        "to_status_id": "10017",
         "from_canonical": null,
         "to_canonical": "active"
       },
       "reactive": {
         "id": "21",
         "name": "Reactive",
-        "from_status_id": "10015",
-        "to_status_id": "10019",
+        "from_status_id": "10013",
+        "to_status_id": "10017",
         "from_canonical": "close",
         "to_canonical": "active"
       },
       "complete": {
         "id": "11",
         "name": "Complete",
-        "from_status_id": "10019",
-        "to_status_id": "10015",
+        "from_status_id": "10017",
+        "to_status_id": "10013",
         "from_canonical": "active",
         "to_canonical": "close"
       }
@@ -1781,12 +1744,12 @@
     },
     "statuses": {
       "designing": {
-        "id": "10025",
+        "id": "10022",
         "name": "Designing",
         "category": "indeterminate"
       },
       "close": {
-        "id": "10015",
+        "id": "10013",
         "name": "Close",
         "category": "done"
       }
@@ -1796,23 +1759,23 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10025",
+        "to_status_id": "10022",
         "from_canonical": null,
         "to_canonical": "designing"
       },
       "error": {
         "id": "21",
         "name": "Error",
-        "from_status_id": "10015",
-        "to_status_id": "10025",
+        "from_status_id": "10013",
+        "to_status_id": "10022",
         "from_canonical": "close",
         "to_canonical": "designing"
       },
       "done": {
         "id": "11",
         "name": "Done",
-        "from_status_id": "10025",
-        "to_status_id": "10015",
+        "from_status_id": "10022",
+        "to_status_id": "10013",
         "from_canonical": "designing",
         "to_canonical": "close"
       }
@@ -1833,7 +1796,7 @@
     },
     "statuses": {
       "active": {
-        "id": "10019",
+        "id": "10017",
         "name": "ACTIVE",
         "category": "indeterminate"
       }
@@ -1843,7 +1806,7 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10019",
+        "to_status_id": "10017",
         "from_canonical": null,
         "to_canonical": "active"
       }
@@ -1851,7 +1814,7 @@
   },
   "subtask": {
     "jira_issue_type": {
-      "id": "10017",
+      "id": "10021",
       "name": "Task"
     },
     "workflow_scheme": {
@@ -1864,12 +1827,12 @@
     },
     "statuses": {
       "active": {
-        "id": "10019",
+        "id": "10017",
         "name": "ACTIVE",
         "category": "indeterminate"
       },
       "close": {
-        "id": "10015",
+        "id": "10013",
         "name": "Close",
         "category": "done"
       }
@@ -1879,23 +1842,23 @@
         "id": "1",
         "name": "Create",
         "from_status_id": null,
-        "to_status_id": "10019",
+        "to_status_id": "10017",
         "from_canonical": null,
         "to_canonical": "active"
       },
       "reactive": {
         "id": "21",
         "name": "Reactive",
-        "from_status_id": "10015",
-        "to_status_id": "10019",
+        "from_status_id": "10013",
+        "to_status_id": "10017",
         "from_canonical": "close",
         "to_canonical": "active"
       },
       "complete": {
         "id": "11",
         "name": "Complete",
-        "from_status_id": "10019",
-        "to_status_id": "10015",
+        "from_status_id": "10017",
+        "to_status_id": "10013",
         "from_canonical": "active",
         "to_canonical": "close"
       }
