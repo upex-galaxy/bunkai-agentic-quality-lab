@@ -19,6 +19,7 @@ import { test } from '@TestFixture';
 const FIXTURE_PROJECT_SLUG = 'bk-45-traceability-fixtures';
 const FIXTURE_STORY_ID = 'f7a0f4d8-cb40-4643-9233-289b90a6a6dd';
 const GHOST_ATC_TITLE = 'Ghost ATC - ancestor module will be archived (BK-450)';
+const SURVIVING_ATC_TITLE = 'ATC bound to active AC';
 
 test.describe('BK-45: Traceability ghost-ATC exclusion guard', () => {
   test('BK-450: should exclude a ghost ATC whose ancestor module was archived, given archived_at is null on the ATC', async ({ ui }) => {
@@ -26,6 +27,7 @@ test.describe('BK-45: Traceability ghost-ATC exclusion guard', () => {
       projectSlug: FIXTURE_PROJECT_SLUG,
       userStoryId: FIXTURE_STORY_ID,
       ghostAtcTitle: GHOST_ATC_TITLE,
+      survivingAtcTitle: SURVIVING_ATC_TITLE,
     });
   });
 });

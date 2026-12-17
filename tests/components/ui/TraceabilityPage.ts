@@ -468,10 +468,16 @@ export class TraceabilityPage extends UiBase {
   /**
    * ATC: Open the chain for a Story whose sole active AC is bound to two
    * ATCs - one in the Story's own module, one in a descendant module that
-   * was archived via the real module-subtree archive endpoint - expects only
-   * the surviving ATC to render, with the "ghost" ATC fully excluded despite
-   * its own `archived_at` staying null (BK-45 Error-Guessing / EC7, TC-BK45-18
-   * / BK-450).
+   * was archived via the real module-subtree archive endpoint - expects the
+   * "ghost" ATC to be fully excluded despite its own `archived_at` staying
+   * null, while the surviving ATC still renders (BK-45 Error-Guessing / EC7,
+   * TC-BK45-18 / BK-450).
+   *
+   * The surviving-ATC assertion is a positive control, never a cardinality
+   * check: the fixture Story is shared with BK-449 and other sessions have
+   * since bound extra ATCs to its active AC, so an exact row count measures
+   * the fixture's history rather than the ancestor-aware filter this ATC
+   * guards.
    *
    * Named regression class: a naive `WHERE atc.archived_at IS NULL` filter
    * would let this ATC leak through, because the archival signal lives on an
@@ -490,23 +496,21 @@ export class TraceabilityPage extends UiBase {
    * @param args.projectSlug - Project slug the Story belongs to
    * @param args.userStoryId - a Story whose active AC has a ghost ATC under an archived ancestor module
    * @param args.ghostAtcTitle - the ghost ATC's title, asserted absent from the page
+   * @param args.survivingAtcTitle - a live ATC on the same active AC, asserted visible
    */
   @atc('BK-450')
   async expectGhostAtcExcluded(
-    args: { projectSlug: string, userStoryId: string, ghostAtcTitle: string },
+    args: { projectSlug: string, userStoryId: string, ghostAtcTitle: string, survivingAtcTitle: string },
   ): Promise<void> {
     await this.goto(args);
 
     const chainView = this.page.locator('[data-testid="traceability-chain-view"]');
     await expect(chainView).toBeVisible({ timeout: 15000 });
 
-    const acCards = chainView.locator('[data-testid^="traceability-ac-"]');
-    await expect(acCards).toHaveCount(1);
-
-    const atcRows = acCards.locator('[data-testid^="traceability-atc-row-"]');
-    await expect(atcRows).toHaveCount(1);
+    await expect(chainView.locator('[data-testid^="traceability-ac-"]')).toHaveCount(1);
 
     await expect(this.page.getByText(args.ghostAtcTitle, { exact: true })).toHaveCount(0);
+    await expect(this.page.getByText(args.survivingAtcTitle, { exact: true })).toBeVisible();
   }
 
   /**
