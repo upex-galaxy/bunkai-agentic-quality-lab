@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "664ca8b0-f478-45e6-9d97-70068f89a3db",
+    "title": "[BK-258 QA] acsi agnosco ait contabesco",
+    "atc_id": null,
+    "module": {
+      "id": "5449ec72-f242-4dbb-9fcc-7c15c850d643",
+      "name": "BK258 Module 1797482941417-TatxN2",
+      "path": "bk258-module-1797482941417-tatxn2",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P4",
+    "module_id": "5449ec72-f242-4dbb-9fcc-7c15c850d643",
+    "created_at": "2026-12-17T04:49:03.051991+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "1c86e700-1b69-4749-9271-6168eb2e97d9",
+    "updated_at": "2026-12-17T04:49:03.236547+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

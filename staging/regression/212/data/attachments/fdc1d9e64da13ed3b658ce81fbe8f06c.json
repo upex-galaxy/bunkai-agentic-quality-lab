@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "1cf3c44a-d4d1-4b90-b785-62564925354f",
+    "title": "[BK-258 QA] facilis antepono excepturi alveus",
+    "atc_id": null,
+    "module": {
+      "id": "e9dbaf30-1d11-467d-a38b-eb26788a1a75",
+      "name": "BK258 Module 1797482920352-uRaGmQ",
+      "path": "bk258-module-1797482920352-uragmq",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "e9dbaf30-1d11-467d-a38b-eb26788a1a75",
+    "created_at": "2026-12-17T04:48:41.314573+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cbf6f698-3b40-4e76-8a59-b2020cc82568",
+    "updated_at": "2026-12-17T04:48:41.314573+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

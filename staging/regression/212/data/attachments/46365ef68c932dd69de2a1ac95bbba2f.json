@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "31521e9f-1dfe-4124-ad68-5ee779c3a5b6",
+    "title": "[BK-258 QA] desparatus crudelis celo sono",
+    "atc_id": null,
+    "module": {
+      "id": "03826e79-9d6f-460d-96af-a6d59f011e08",
+      "name": "BK258 Module 1797482920065-njmstz",
+      "path": "bk258-module-1797482920065-njmstz",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "03826e79-9d6f-460d-96af-a6d59f011e08",
+    "created_at": "2026-12-17T04:48:40.768434+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cbf6f698-3b40-4e76-8a59-b2020cc82568",
+    "updated_at": "2026-12-17T04:48:40.768434+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
