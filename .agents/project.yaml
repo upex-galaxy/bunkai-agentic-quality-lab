@@ -34,6 +34,7 @@ git_strategy:
     # no ruleset actually blocks direct pushes to the production branch, and the "protepublic"
     # ruleset carries an always-on bypass. Revisit if branch protection is tightened on GitHub.
     direct_push_to_protected: allowed
+    merge_mode: null
     admin_bypass: true
     require_pr_reviews: 1
     # Empty on purpose: `git:policy verify` reports zero drift against the host (see AGENTS.md
@@ -323,7 +324,7 @@ issue_tracker:
   # after a site migration — a stale host silently overwrites .context/PBI/ and the
   # .agents/*.json catalogs with another site's content. Keep it identical to .env's
   # ATLASSIAN_URL; when they disagree the yaml wins and the scripts print a warning.
-  atlassian_url: 'https://upexgalaxy74.atlassian.net' # Atlassian site base URL (e.g. https://company.atlassian.net)
+  atlassian_url: 'https://upexguild1.atlassian.net' # Atlassian site base URL (e.g. https://company.atlassian.net)
 
 testing:
   default_env: staging # Default testing environment — must match a key under `environments:` (e.g. staging)
@@ -340,6 +341,11 @@ testing:
   # `.agents/skills/sprint-testing/SKILL.md` §"Which stage creates the TCs".
   # Read as {{TC_CREATION_STAGE}}; unset or unrecognized is treated as `auto`.
   tc_creation_stage: auto
+  test_accounts:
+    inbox_domain: null
+    address_pattern: '<tag>@<inbox_domain>'
+    inbox_cli: resend
+    naming: '<project>-auto-<role>-<6hex>'
   # Agentic browser sessions (`/playwright-cli`). Canon:
   # .agents/skills/agentic-qa-core/references/browser-sessions.md
   browser:

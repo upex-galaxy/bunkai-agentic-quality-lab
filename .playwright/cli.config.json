@@ -11,7 +11,7 @@
       }
     }
   },
-  "outputDir": ".context/PBI/epics/EPIC-BK-44-coverage-traceability/stories/STORY-BK-50-tms-traceability-export-the-assembled-chain-as-a-r/evidence",
+  "outputDir": ".playwright/output",
   "outputMode": "file",
   "console": {
     "level": "warning"
