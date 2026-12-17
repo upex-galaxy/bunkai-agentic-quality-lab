@@ -280,6 +280,29 @@ export const VAR_MANIFEST: VarSpec[] = [
     obtainHint: 'test-user creds for your project-under-test; set when adapting the framework to your project.',
     note: 'Staging test user password (project-under-test example: rename or delete when adapting). Read by config.testUser, which fails by name when empty. CI secret in the suite workflows.',
   },
+  {
+    name: 'STAGING_VIEWER_EMAIL',
+    destinations: ['local', 'github'],
+    secret: false,
+    scope: 'project',
+    usedBy: 'role-restricted QA flows (validated at point of use)',
+    required: false,
+    critical: false,
+    obtainHint: 'optional viewer-role staging identity for flows that need a read-only member; set only in the env that exercises them.',
+    note: 'Optional staging viewer email. Absent means role-restricted flows have no viewer to sign in as; the suite still runs.',
+    schema: { type: 'email', example: 'qa.viewer@example.test' },
+  },
+  {
+    name: 'STAGING_VIEWER_PASSWORD',
+    destinations: ['local', 'github'],
+    secret: true,
+    scope: 'project',
+    usedBy: 'role-restricted QA flows (validated at point of use)',
+    required: false,
+    critical: false,
+    obtainHint: 'password of the viewer-role staging identity; set only in the env that exercises them.',
+    note: 'Optional staging viewer password. Marked @sensitive in .env.schema.',
+  },
 
   // --- Xray (TMS, optional) ---
   // Core-gated: `tests/utils/jiraSync.ts` and the Xray CLI need these in the
