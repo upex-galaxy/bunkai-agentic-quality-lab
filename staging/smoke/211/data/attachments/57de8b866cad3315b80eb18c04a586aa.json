@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "66609d25-6e8e-4920-a7b7-bef4e4425912",
+    "title": "[BK-258 QA] defessus antiquus cinis volutabrum",
+    "atc_id": null,
+    "module": {
+      "id": "f7bd3fb2-e5ad-4aae-b807-b7b23362d77a",
+      "name": "BK258 Module 1797579317058-ndrOxH",
+      "path": "bk258-module-1797579317058-ndroxh",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "f7bd3fb2-e5ad-4aae-b807-b7b23362d77a",
+    "created_at": "2026-12-18T07:35:17.485607+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "63b05c1b-e0c4-44ab-a4db-05f6d8f97fb2",
+    "updated_at": "2026-12-18T07:35:17.695523+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
