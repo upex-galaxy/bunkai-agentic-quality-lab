@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "ad1f0c22-947f-441e-912d-480345e2f761",
+    "title": "[BK-258 QA] solium cervus vitiosus adduco",
+    "atc_id": null,
+    "module": {
+      "id": "bccdd7b2-3e78-40c7-9f7c-c4bf64b6f0db",
+      "name": "BK258 Module 1797568309172-V18yxU",
+      "path": "bk258-module-1797568309172-v18yxu",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "bccdd7b2-3e78-40c7-9f7c-c4bf64b6f0db",
+    "created_at": "2026-12-18T04:31:49.909273+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b4bdfad4-ea62-4fc3-980f-8d01351ab4c2",
+    "updated_at": "2026-12-18T04:31:49.909273+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

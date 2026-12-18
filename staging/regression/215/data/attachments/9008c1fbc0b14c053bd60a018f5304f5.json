@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "d3e6bd70-2b9a-4475-9474-4941c322b45c",
+    "title": "[BK-258 QA] veniam custodia consectetur vis",
+    "atc_id": null,
+    "module": {
+      "id": "f656ab5c-43fa-42e4-b975-7b127acc161c",
+      "name": "BK258 Module 1797568294407-6vtFRF",
+      "path": "bk258-module-1797568294407-6vtfrf",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "f656ab5c-43fa-42e4-b975-7b127acc161c",
+    "created_at": "2026-12-18T04:31:34.763017+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "e102ff0c-fd5d-472b-80b0-a95ec20b814a",
+    "updated_at": "2026-12-18T04:31:34.763017+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
