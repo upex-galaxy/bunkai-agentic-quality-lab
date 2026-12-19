@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "9b284201-084b-4ed1-8de5-7ae8e9798141",
+    "title": "[BK-258 QA] desino copiose velociter vitae",
+    "atc_id": null,
+    "module": {
+      "id": "761b898b-0ece-4a26-b0a2-c35f45518667",
+      "name": "BK258 Module 1797652872053-NDbYd8",
+      "path": "bk258-module-1797652872053-ndbyd8",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "761b898b-0ece-4a26-b0a2-c35f45518667",
+    "created_at": "2026-12-19T04:01:12.493261+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "d0ace200-2c62-4acb-a776-d55de8eab87d",
+    "updated_at": "2026-12-19T04:01:12.900601+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

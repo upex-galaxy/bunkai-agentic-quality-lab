@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "f0eba481-9417-4bfe-a33f-895af6d2f6ec",
+    "title": "[BK-258 QA] torrens volutabrum amicitia vel",
+    "atc_id": null,
+    "module": {
+      "id": "f58424b9-2da7-4444-a845-bbd2f62c52ec",
+      "name": "BK258 Module 1797652885022-1DqYg0",
+      "path": "bk258-module-1797652885022-1dqyg0",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "f58424b9-2da7-4444-a845-bbd2f62c52ec",
+    "created_at": "2026-12-19T04:01:25.719138+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "7fc0074c-b30d-4de2-8c19-2bacb5626b92",
+    "updated_at": "2026-12-19T04:01:25.719138+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "05f07d26-83fb-4641-9778-612c7714c283",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
