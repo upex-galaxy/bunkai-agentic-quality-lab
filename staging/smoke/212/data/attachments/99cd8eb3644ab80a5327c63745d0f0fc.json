@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "4e33e049-c149-4653-bd0d-f0fa31d204c3",
+    "title": "[BK-258 QA] ager contego quas ab",
+    "atc_id": null,
+    "module": {
+      "id": "7e928bbb-aa95-40a8-8464-df261f7ad901",
+      "name": "BK258 Module 1797664621584-F7F3OL",
+      "path": "bk258-module-1797664621584-f7f3ol",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "7e928bbb-aa95-40a8-8464-df261f7ad901",
+    "created_at": "2026-12-19T07:17:02.87765+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "f8f86a33-159a-4eb5-8280-3fdd61560953",
+    "updated_at": "2026-12-19T07:17:02.87765+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

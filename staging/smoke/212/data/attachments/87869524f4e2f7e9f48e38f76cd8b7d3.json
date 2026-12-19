@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "e9517f25-37be-4b4d-8a12-511125835ece",
+    "title": "[BK-258 QA] vulgo tunc veniam tandem",
+    "atc_id": null,
+    "module": {
+      "id": "6e7a2b7f-261d-46b5-93aa-1837155a68ec",
+      "name": "BK258 Module 1797664612464-eQ03fw",
+      "path": "bk258-module-1797664612464-eq03fw",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "6e7a2b7f-261d-46b5-93aa-1837155a68ec",
+    "created_at": "2026-12-19T07:16:52.892376+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "a92e95d1-0d03-4148-bc84-1acebc1f9cb8",
+    "updated_at": "2026-12-19T07:16:53.193771+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
