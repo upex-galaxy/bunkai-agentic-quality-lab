@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "d5532cfd-546b-4cf9-bf00-54a45a369253",
+    "title": "[BK-258 QA] iure arguo sumptus damno",
+    "atc_id": null,
+    "module": {
+      "id": "ef89e76c-e135-4210-b060-356aa6a30e47",
+      "name": "BK258 Module 1797751563297-A2wZit",
+      "path": "bk258-module-1797751563297-a2wzit",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "ef89e76c-e135-4210-b060-356aa6a30e47",
+    "created_at": "2026-12-20T07:26:03.696929+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "fd162ddd-b92a-4eff-bf5b-ccc213c95241",
+    "updated_at": "2026-12-20T07:26:03.696929+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
