@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "bad_request",
+    "message": "Unrecognised expand value 'bogus'. Allowed: steps, assertions, acceptance_criteria, used_in.",
+    "details": {
+      "reason": "expand_invalid",
+      "value": "bogus"
+    },
+    "request_id": "1bf69808-2047-477b-a148-75e9706ac45d"
+  }
+}

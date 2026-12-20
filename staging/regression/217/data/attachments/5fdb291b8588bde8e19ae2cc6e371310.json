@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "664a32c5-28c4-49f6-90a3-932d3254ce45",
+    "title": "[BK-258 QA] solium desparatus defungo canonicus",
+    "atc_id": null,
+    "module": {
+      "id": "bd742ed7-f2f6-4192-82dd-ffeb2533e9a8",
+      "name": "BK258 Module 1797738626474-Z4uEpk",
+      "path": "bk258-module-1797738626474-z4uepk",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "closed",
+    "severity": "P3",
+    "module_id": "bd742ed7-f2f6-4192-82dd-ffeb2533e9a8",
+    "created_at": "2026-12-20T03:50:26.84571+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "29ea0dc4-a147-42f8-b744-1a41bde97d77",
+    "updated_at": "2026-12-20T03:50:27.307765+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
