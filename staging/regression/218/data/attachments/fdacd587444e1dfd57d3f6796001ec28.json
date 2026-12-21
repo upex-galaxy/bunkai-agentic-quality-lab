@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "62599fb5-0388-4ea8-8f1d-6af7c6855f72",
+    "title": "[BK-258 QA] sophismata texo accusamus cuius",
+    "atc_id": null,
+    "module": {
+      "id": "2c40ed1f-40eb-47fa-94cb-7ec4e004fbb1",
+      "name": "BK258 Module 1797826277791-EipWD6",
+      "path": "bk258-module-1797826277791-eipwd6",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "2c40ed1f-40eb-47fa-94cb-7ec4e004fbb1",
+    "created_at": "2026-12-21T04:11:18.207628+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "5dbd09a5-188d-4f31-9f45-bed8c17eeb27",
+    "updated_at": "2026-12-21T04:11:18.207628+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "b98c7bb8-96a6-43c7-8c99-10b735cf3bb7",
+    "title": "[BK-258 QA] defluo voluptas caritas vapulus",
+    "atc_id": null,
+    "module": {
+      "id": "242ac9bd-b8c6-48d3-a0e1-167848b14e70",
+      "name": "BK258 Module 1797826283000-7ynzNb",
+      "path": "bk258-module-1797826283000-7ynznb",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "242ac9bd-b8c6-48d3-a0e1-167848b14e70",
+    "created_at": "2026-12-21T04:11:23.776461+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "a9b083fc-9c15-4df6-a140-a0fc1995ec60",
+    "updated_at": "2026-12-21T04:11:23.776461+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "0f714cd7-f9a3-400c-8c25-ebcbbdd7bd68",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
