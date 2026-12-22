@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "62dc8825-9fe2-44ec-97cb-777b30d90e1f",
+    "title": "[BK-258 QA] virtus unus temporibus succurro",
+    "atc_id": null,
+    "module": {
+      "id": "2ad36ef1-c25c-4671-82d6-f90345acf1b7",
+      "name": "BK258 Module 1797918219596-IbsM1R",
+      "path": "bk258-module-1797918219596-ibsm1r",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "2ad36ef1-c25c-4671-82d6-f90345acf1b7",
+    "created_at": "2026-12-22T05:43:40.218612+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "6301ca4e-6fa3-4b8f-a801-51f148a9a2f6",
+    "updated_at": "2026-12-22T05:43:40.218612+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

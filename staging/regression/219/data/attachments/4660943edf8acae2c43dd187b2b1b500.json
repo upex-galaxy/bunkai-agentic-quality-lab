@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "565391b3-cc75-4406-b519-fd015cfbfbf2",
+    "title": "[BK-258 QA] adhuc somnus pecco comis",
+    "atc_id": null,
+    "module": {
+      "id": "f3a6a448-417d-4541-877c-747bd628cbd2",
+      "name": "BK258 Module 1797918245745-b0kr4t",
+      "path": "bk258-module-1797918245745-b0kr4t",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "f3a6a448-417d-4541-877c-747bd628cbd2",
+    "created_at": "2026-12-22T05:44:06.109131+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "0b553b8e-7531-43e8-9b49-eb6f3aab8610",
+    "updated_at": "2026-12-22T05:44:06.109131+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "656215cf-80a4-4530-bd9e-01e9c0276245",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
