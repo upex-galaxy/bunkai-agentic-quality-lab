@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "a6d2e8aa-1516-4101-853c-63c982b7d081",
+    "title": "[BK-258 QA] amo dens voluptate capio",
+    "atc_id": null,
+    "module": {
+      "id": "1162cbb5-669c-4fdd-bafe-f284678a7052",
+      "name": "BK258 Module 1797927439222-NZJu5q",
+      "path": "bk258-module-1797927439222-nzju5q",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "1162cbb5-669c-4fdd-bafe-f284678a7052",
+    "created_at": "2026-12-22T08:17:19.805336+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "a79be62f-b915-465d-8840-7b2156dc6f35",
+    "updated_at": "2026-12-22T08:17:20.089911+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
