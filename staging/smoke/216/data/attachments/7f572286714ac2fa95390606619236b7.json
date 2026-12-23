@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "3fd62d02-f11f-4e39-b546-3711cb8c83cc",
+    "title": "[BK-258 QA] desparatus patruus vallum cauda",
+    "atc_id": null,
+    "module": {
+      "id": "a073bbd9-93cf-4914-ac87-a7ee6178900a",
+      "name": "BK258 Module 1798013191631-AcGlTd",
+      "path": "bk258-module-1798013191631-acgltd",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "a073bbd9-93cf-4914-ac87-a7ee6178900a",
+    "created_at": "2026-12-23T08:06:32.194019+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "60ef8dc1-141d-4dc8-b180-367e3c2f63dd",
+    "updated_at": "2026-12-23T08:06:32.194019+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "5086ca92-f76c-4170-951c-df485fd6be73",
+    "title": "[BK-258 QA] esse arcesso dedico triduana",
+    "atc_id": null,
+    "module": {
+      "id": "210d08f3-516b-4e0e-ab4e-00daf7ebbe41",
+      "name": "BK258 Module 1798013199872-smaUOc",
+      "path": "bk258-module-1798013199872-smauoc",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "210d08f3-516b-4e0e-ab4e-00daf7ebbe41",
+    "created_at": "2026-12-23T08:06:40.366182+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "60ef8dc1-141d-4dc8-b180-367e3c2f63dd",
+    "updated_at": "2026-12-23T08:06:40.561906+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
