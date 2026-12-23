@@ -1,3 +1,0 @@
----- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
----- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/37e95164-f7ab-4926-b979-178f8b0e22f5/projects
-✅ [BK-605] listSingleProjectAtLowerBoundary - PASS (68ms)

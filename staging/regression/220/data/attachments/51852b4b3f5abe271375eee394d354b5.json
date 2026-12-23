@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "4421cbe7-f4b4-46f5-bc9c-87520bb3282a",
+    "title": "[BK-258 QA] desparatus consuasor vere summopere",
+    "atc_id": null,
+    "module": {
+      "id": "c390c679-6626-4637-aeaa-4c3eadc068d2",
+      "name": "BK258 Module 1798001795712-JjF1it",
+      "path": "bk258-module-1798001795712-jjf1it",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "c390c679-6626-4637-aeaa-4c3eadc068d2",
+    "created_at": "2026-12-23T04:56:36.106641+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "4b14fd93-3594-4919-8b31-aef0c8a04268",
+    "updated_at": "2026-12-23T04:56:36.106641+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

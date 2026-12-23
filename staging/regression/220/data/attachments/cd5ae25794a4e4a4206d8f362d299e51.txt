@@ -1,0 +1,11 @@
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/me
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/a53d640a-23e7-4b74-b728-b32e31204941/open-bugs
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/projects/4b14fd93-3594-4919-8b31-aef0c8a04268/modules
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/bugs
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/bugs/d353c812-f1a8-4da2-857a-8ddf5f4e40dc/status
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/bugs/d353c812-f1a8-4da2-857a-8ddf5f4e40dc/status
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/bugs/d353c812-f1a8-4da2-857a-8ddf5f4e40dc/status
+✅ [BK-1094] showsCountedBugTotalAndMinorChip - PASS (199ms)
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/a53d640a-23e7-4b74-b728-b32e31204941/open-bugs
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/modules/6faf9638-4d5f-417b-887c-8c1c9ab72e7b
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/a53d640a-23e7-4b74-b728-b32e31204941/open-bugs

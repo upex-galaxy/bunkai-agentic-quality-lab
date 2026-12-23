@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "59b0736d-5ac5-404f-b0f3-a6f3dc623db4",
+    "title": "[BK-258 QA] virga nihil una tot",
+    "atc_id": null,
+    "module": {
+      "id": "11b94772-760b-46cd-b9b6-2c9c85f72fdc",
+      "name": "BK258 Module 1798001816713-O5ZX9Q",
+      "path": "bk258-module-1798001816713-o5zx9q",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P4",
+    "module_id": "11b94772-760b-46cd-b9b6-2c9c85f72fdc",
+    "created_at": "2026-12-23T04:56:57.2605+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "7fa30906-78fb-4a08-bcc8-9e7891776615",
+    "updated_at": "2026-12-23T04:56:57.2605+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "ff330dbc-f94b-4946-be0a-b40151ed99ed",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
