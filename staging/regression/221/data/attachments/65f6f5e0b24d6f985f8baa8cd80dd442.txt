@@ -1,0 +1,16 @@
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/057f0cf1-f279-491c-a3ef-8481ada197c8/projects
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/projects/1e80630b-e4e5-4d90-872c-568774e0e4bf/modules
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/bugs
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/bugs
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/d407f6cf-6d96-4b0e-b39a-c3bf9dc8f4cc/projects
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/projects/d2a12003-22fa-42e9-830d-4747ae14e68e/modules
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/bugs
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/bugs
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/057f0cf1-f279-491c-a3ef-8481ada197c8/open-bugs
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/d407f6cf-6d96-4b0e-b39a-c3bf9dc8f4cc/open-bugs
+✅ [BK-1099] showsOnlyActiveWorkspaceOpenBugs - PASS (122ms)
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/057f0cf1-f279-491c-a3ef-8481ada197c8/open-bugs
+✅ [BK-1099] showsOnlyActiveWorkspaceOpenBugs - PASS (96ms)
+---- API OK: 200 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/d407f6cf-6d96-4b0e-b39a-c3bf9dc8f4cc/open-bugs

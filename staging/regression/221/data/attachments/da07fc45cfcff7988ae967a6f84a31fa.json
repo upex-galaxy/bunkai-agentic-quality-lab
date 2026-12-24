@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "a8adf25f-4637-49ca-b7bd-25b16a34aada",
+    "title": "[BK-258 QA] via baiulus ventus magni",
+    "atc_id": null,
+    "module": {
+      "id": "fecce094-52f4-4a72-84e2-2f96095a5f4d",
+      "name": "BK258 Module 1798088520442-7sRNo1",
+      "path": "bk258-module-1798088520442-7srno1",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "fecce094-52f4-4a72-84e2-2f96095a5f4d",
+    "created_at": "2026-12-24T05:02:00.932137+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "1e80630b-e4e5-4d90-872c-568774e0e4bf",
+    "updated_at": "2026-12-24T05:02:00.932137+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "057f0cf1-f279-491c-a3ef-8481ada197c8",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

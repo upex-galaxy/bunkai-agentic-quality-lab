@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "36d87275-8c16-4015-b59d-528b470a795d",
+    "title": "[BK-258 QA] baiulus virga adnuo canonicus",
+    "atc_id": null,
+    "module": {
+      "id": "93dec0fb-7e39-431e-a278-5e0684438507",
+      "name": "BK258 Module 1798088522042-fC6uAx",
+      "path": "bk258-module-1798088522042-fc6uax",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "93dec0fb-7e39-431e-a278-5e0684438507",
+    "created_at": "2026-12-24T05:02:02.406824+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "d2a12003-22fa-42e9-830d-4747ae14e68e",
+    "updated_at": "2026-12-24T05:02:02.406824+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "d407f6cf-6d96-4b0e-b39a-c3bf9dc8f4cc",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
