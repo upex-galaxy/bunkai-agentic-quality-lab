@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "5ff8089c-c2f0-49f5-9826-ffaa18190921",
+    "title": "[BK-258 QA] varius decimus volutabrum dolor",
+    "atc_id": null,
+    "module": {
+      "id": "9b71837d-03a7-4d8e-8f10-b77388ce9739",
+      "name": "BK258 Module 1798099517706-FZoPuw",
+      "path": "bk258-module-1798099517706-fzopuw",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "9b71837d-03a7-4d8e-8f10-b77388ce9739",
+    "created_at": "2026-12-24T08:05:18.135374+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "a480821c-92fb-4512-a4d2-57aef120423a",
+    "updated_at": "2026-12-24T08:05:18.135374+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
