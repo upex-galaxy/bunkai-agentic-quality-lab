@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "9237ec00-37a7-41b4-8de5-8f03cdfc545a",
+    "title": "[BK-258 QA] cruentus eos strenuus sursum",
+    "atc_id": null,
+    "module": {
+      "id": "b6d58fc7-7278-4716-98b7-39ca90fb81bf",
+      "name": "BK258 Module 1798174236675-hFXmvM",
+      "path": "bk258-module-1798174236675-hfxmvm",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "b6d58fc7-7278-4716-98b7-39ca90fb81bf",
+    "created_at": "2026-12-25T04:50:37.347041+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "eeb04ed9-aca2-40ca-a0e4-cb8d899d9a58",
+    "updated_at": "2026-12-25T04:50:37.347041+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

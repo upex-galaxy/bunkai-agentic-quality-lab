@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "7db40d9b-4378-4989-891d-b2d28e04bda7",
+    "title": "[BK-258 QA] conculco amicitia decretum suffoco",
+    "atc_id": null,
+    "module": {
+      "id": "a9220d4c-2f4a-4835-8876-3f3fda7c8022",
+      "name": "BK258 Module 1798174245933-HcmDBT",
+      "path": "bk258-module-1798174245933-hcmdbt",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "a9220d4c-2f4a-4835-8876-3f3fda7c8022",
+    "created_at": "2026-12-25T04:50:46.527787+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "eeb04ed9-aca2-40ca-a0e4-cb8d899d9a58",
+    "updated_at": "2026-12-25T04:50:47.077419+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

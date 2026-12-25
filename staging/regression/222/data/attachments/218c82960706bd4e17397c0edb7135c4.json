@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "ab8e84f1-46bd-4f4d-b34a-4e6065d381e5",
+    "title": "[BK-258 QA] vir accusator sto sponte",
+    "atc_id": null,
+    "module": {
+      "id": "a65e9861-a9fb-4c83-8d7a-82baaaffbeb4",
+      "name": "BK258 Module 1798174264580-RvUETw",
+      "path": "bk258-module-1798174264580-rvuetw",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "a65e9861-a9fb-4c83-8d7a-82baaaffbeb4",
+    "created_at": "2026-12-25T04:51:05.151588+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "64dfccf1-bae3-48d4-817c-b8a91c282a2a",
+    "updated_at": "2026-12-25T04:51:05.151588+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "b31b2eeb-0b05-4764-a620-b677fa17844e",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

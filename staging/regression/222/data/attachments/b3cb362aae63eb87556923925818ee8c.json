@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "aca392d6-c12b-4e91-be4e-5a02e6749364",
+    "title": "[BK-258 QA] degusto compello coepi corporis",
+    "atc_id": null,
+    "module": {
+      "id": "02a38c62-52e8-45ed-a766-92ecae1d9fe7",
+      "name": "BK258 Module 1798174262778-JGgx4F",
+      "path": "bk258-module-1798174262778-jggx4f",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "02a38c62-52e8-45ed-a766-92ecae1d9fe7",
+    "created_at": "2026-12-25T04:51:03.672452+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "ecbde665-6bb9-4689-b3a7-ad4644fc904c",
+    "updated_at": "2026-12-25T04:51:03.672452+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "6afcd084-aed6-4a9e-94bb-5eeba33d6db9",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

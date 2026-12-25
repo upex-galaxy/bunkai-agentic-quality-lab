@@ -1,2 +1,0 @@
-✅ [BK-1378] expectAtcNotFound - PASS (241ms)
----- API NOK: 400 - https://staging-upexbunkai.vercel.app/api/v1/atcs/not-a-uuid

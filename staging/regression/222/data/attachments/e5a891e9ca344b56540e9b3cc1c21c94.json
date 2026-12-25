@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "ba51b171-9d16-4ae9-bd07-dd02ed870e08",
+    "title": "[BK-258 QA] debitis cognatus crebro acquiro",
+    "atc_id": null,
+    "module": {
+      "id": "d426c579-1ce5-493d-9891-60a5951a6e29",
+      "name": "BK258 Module 1798174256418-IzLttw",
+      "path": "bk258-module-1798174256418-izlttw",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "d426c579-1ce5-493d-9891-60a5951a6e29",
+    "created_at": "2026-12-25T04:50:58.205561+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cf19e397-ef91-4cf8-b218-b79b549905ed",
+    "updated_at": "2026-12-25T04:50:58.205561+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
