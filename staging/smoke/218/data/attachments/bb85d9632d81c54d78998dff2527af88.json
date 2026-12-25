@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "5816163a-439e-4fba-876c-9dc749fbbfb9",
+    "title": "[BK-258 QA] clamo hic vociferor suscipio",
+    "atc_id": null,
+    "module": {
+      "id": "3aae2934-c891-4d07-8151-7ef851a9130c",
+      "name": "BK258 Module 1798187032205-QaXsvc",
+      "path": "bk258-module-1798187032205-qaxsvc",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "3aae2934-c891-4d07-8151-7ef851a9130c",
+    "created_at": "2026-12-25T08:23:52.671304+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "6967afb4-cb73-4530-a19f-f4e9bb1832ef",
+    "updated_at": "2026-12-25T08:23:52.671304+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
