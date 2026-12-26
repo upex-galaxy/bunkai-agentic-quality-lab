@@ -1,0 +1,3 @@
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces
+---- API OK: 201 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/75afc550-31b6-4aff-8b5b-023b64417cdc/projects
+✅ [BK-606] activateProjectEntryNavigatesToProject - PASS (922ms)
