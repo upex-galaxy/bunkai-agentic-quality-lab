@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "e3069197-65a3-4654-baf2-d7bd60755162",
+    "title": "[BK-258 QA] cibo termes acer pel",
+    "atc_id": null,
+    "module": {
+      "id": "e671aeda-f571-4dfe-923c-7b6818fea2fc",
+      "name": "BK258 Module 1798260388921-Yy6PNA",
+      "path": "bk258-module-1798260388921-yy6pna",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "e671aeda-f571-4dfe-923c-7b6818fea2fc",
+    "created_at": "2026-12-26T04:46:29.951225+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "44333be6-0ffd-4a0d-92b4-3c51af50b990",
+    "updated_at": "2026-12-26T04:46:29.951225+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "9a0e6a2c-19f6-42ad-8e43-c12f5d919a58",
+    "title": "[BK-258 QA] tenax via sunt cresco",
+    "atc_id": null,
+    "module": {
+      "id": "26bcd263-6ffc-4ef5-84be-865907d68bc1",
+      "name": "BK258 Module 1798260426380-e25jbl",
+      "path": "bk258-module-1798260426380-e25jbl",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "26bcd263-6ffc-4ef5-84be-865907d68bc1",
+    "created_at": "2026-12-26T04:47:06.931254+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "2f8b9bd0-9d84-4a2d-8d6b-1c12870002d5",
+    "updated_at": "2026-12-26T04:47:06.931254+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "4a9c8f07-3974-4ac1-bc62-40fbdec27477",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "396ca8e3-a413-4c80-9e06-13d19347400a",
+    "title": "[BK-258 QA] crux tamen absorbeo triumphus",
+    "atc_id": null,
+    "module": {
+      "id": "44b3c497-fbf1-4492-95e4-c4581741888f",
+      "name": "BK258 Module 1798260396231-XzQlHt",
+      "path": "bk258-module-1798260396231-xzqlht",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "44b3c497-fbf1-4492-95e4-c4581741888f",
+    "created_at": "2026-12-26T04:46:36.817623+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c440107e-5ca7-42bb-9e12-c5c573248ffb",
+    "updated_at": "2026-12-26T04:46:36.817623+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

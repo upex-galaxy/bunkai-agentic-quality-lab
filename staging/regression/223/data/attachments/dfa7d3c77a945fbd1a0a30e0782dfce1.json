@@ -1,0 +1,30 @@
+{
+  "bug": {
+    "id": "7ccfc2a3-e500-4886-8e04-409a1da6728e",
+    "title": "[BK-258 QA] demo acervus attero bonus",
+    "atc_id": null,
+    "module": {
+      "id": "da44e169-d01b-4314-aa3e-8627f72bfaa0",
+      "name": "BK258 Module 1798260411315-EkMEge",
+      "path": "bk258-module-1798260411315-ekmege",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "closed",
+    "severity": "P3",
+    "module_id": "da44e169-d01b-4314-aa3e-8627f72bfaa0",
+    "created_at": "2026-12-26T04:46:51.886762+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c440107e-5ca7-42bb-9e12-c5c573248ffb",
+    "updated_at": "2026-12-26T04:46:52.730574+00:00",
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
