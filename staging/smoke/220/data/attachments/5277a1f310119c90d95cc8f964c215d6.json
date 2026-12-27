@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "4bbebc5c-3ce3-4cfd-89a6-adba978eb218",
+    "title": "[BK-258 QA] casso similique tardus autus",
+    "atc_id": null,
+    "module": {
+      "id": "8176786e-84b3-4b11-9aaa-75602558834b",
+      "name": "BK258 Module 1798358422390-Mf9Cz1",
+      "path": "bk258-module-1798358422390-mf9cz1",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "8176786e-84b3-4b11-9aaa-75602558834b",
+    "created_at": "2026-12-27T08:00:22.91764+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "27ba4933-acae-4a88-a755-088eb20d7a8a",
+    "updated_at": "2026-12-27T08:00:22.91764+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

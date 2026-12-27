@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "6d66d879-3cad-42ba-b95e-d634d97e4e36",
+    "title": "[BK-258 QA] defungo corporis quisquam suggero",
+    "atc_id": null,
+    "module": {
+      "id": "4a9d8a56-5ad7-452a-aace-ab675284561e",
+      "name": "BK258 Module 1798358437734-CbkPD8",
+      "path": "bk258-module-1798358437734-cbkpd8",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "4a9d8a56-5ad7-452a-aace-ab675284561e",
+    "created_at": "2026-12-27T08:00:38.713781+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c2a8ee87-c7da-4652-98c2-5cf25f2b04e7",
+    "updated_at": "2026-12-27T08:00:38.713781+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
