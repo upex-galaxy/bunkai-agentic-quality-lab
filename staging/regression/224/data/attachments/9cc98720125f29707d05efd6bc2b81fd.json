@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "594d0b34-8922-4e21-b25d-cce1c12b0d71",
+    "title": "[BK-258 QA] pectus administratio cura trucido",
+    "atc_id": null,
+    "module": {
+      "id": "af5372aa-cb79-4291-acc8-2d657253d327",
+      "name": "BK258 Module 1798346011742-c33dm7",
+      "path": "bk258-module-1798346011742-c33dm7",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "af5372aa-cb79-4291-acc8-2d657253d327",
+    "created_at": "2026-12-27T04:33:32.046269+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "8caf55fd-38cf-424d-b2e9-cfb2f1c09413",
+    "updated_at": "2026-12-27T04:33:32.046269+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "2f8ec0d9-d5be-49a7-9850-e6cafcdb982b",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

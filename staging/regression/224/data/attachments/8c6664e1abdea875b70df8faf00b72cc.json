@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "8c54492c-4319-4dc0-8c2e-eeea5ca565e9",
+    "title": "[BK-258 QA] libero ullam collum thesaurus",
+    "atc_id": null,
+    "module": {
+      "id": "cb0f0524-71c7-401e-8611-7e7cd9850953",
+      "name": "BK258 Module 1798346006033-XHArZm",
+      "path": "bk258-module-1798346006033-xharzm",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P4",
+    "module_id": "cb0f0524-71c7-401e-8611-7e7cd9850953",
+    "created_at": "2026-12-27T04:33:27.476943+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "bc99c8ff-4e76-4850-ac76-e11720151b7f",
+    "updated_at": "2026-12-27T04:33:27.628703+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
