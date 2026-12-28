@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "f3ef1035-f8ad-4b40-88ff-2ee2eff95529",
+    "title": "[BK-258 QA] sustineo suggero minima defaeco",
+    "atc_id": null,
+    "module": {
+      "id": "da56e793-7bc1-4f5d-97ca-a99e8fdecde1",
+      "name": "BK258 Module 1798448800665-QxTa7P",
+      "path": "bk258-module-1798448800665-qxta7p",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P4",
+    "module_id": "da56e793-7bc1-4f5d-97ca-a99e8fdecde1",
+    "created_at": "2026-12-28T09:06:42.231084+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "221deaa5-ab43-4c6d-abaf-4160876e99d3",
+    "updated_at": "2026-12-28T09:06:42.414377+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
