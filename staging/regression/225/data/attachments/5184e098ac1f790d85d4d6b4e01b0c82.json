@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "b70fa282-cba6-4d98-a50c-15277318839b",
+    "title": "[BK-258 QA] antiquus sodalitas vere impedit",
+    "atc_id": null,
+    "module": {
+      "id": "e55010b1-bafd-4d2f-8092-c854f1831881",
+      "name": "BK258 Module 1798433910214-ghEU1r",
+      "path": "bk258-module-1798433910214-gheu1r",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "e55010b1-bafd-4d2f-8092-c854f1831881",
+    "created_at": "2026-12-28T04:58:31.064286+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "cbb82621-64f6-4cb3-b690-4e8d5ee11ca1",
+    "updated_at": "2026-12-28T04:58:31.064286+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

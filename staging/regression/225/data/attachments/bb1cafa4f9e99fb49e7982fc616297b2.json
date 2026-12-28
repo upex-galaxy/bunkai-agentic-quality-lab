@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "9af2aa15-3282-499e-8546-8bf4cfa24094",
+    "title": "[BK-258 QA] pax urbanus caelestis delectus",
+    "atc_id": null,
+    "module": {
+      "id": "0c7ee21c-3314-48ef-ba9a-95450689de44",
+      "name": "BK258 Module 1798433914977-mZXyzZ",
+      "path": "bk258-module-1798433914977-mzxyzz",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "0c7ee21c-3314-48ef-ba9a-95450689de44",
+    "created_at": "2026-12-28T04:58:35.520629+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "b0f4cabb-6b08-46cd-b092-45d8ce511910",
+    "updated_at": "2026-12-28T04:58:35.520629+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "64ac7808-7f3b-4bd1-b76f-2fb489fbd802",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "f739d9f2-0c25-408d-9291-68bae4e8e325",
+    "title": "[BK-258 QA] dolorem stultus usitas ventus",
+    "atc_id": null,
+    "module": {
+      "id": "2e1355fa-f45f-40df-a87d-aa8eeec9fae4",
+      "name": "BK258 Module 1798433901976-WKc6Jk",
+      "path": "bk258-module-1798433901976-wkc6jk",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "2e1355fa-f45f-40df-a87d-aa8eeec9fae4",
+    "created_at": "2026-12-28T04:58:22.349211+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "09310810-2b39-49a3-94ce-77923c3bfb16",
+    "updated_at": "2026-12-28T04:58:22.349211+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

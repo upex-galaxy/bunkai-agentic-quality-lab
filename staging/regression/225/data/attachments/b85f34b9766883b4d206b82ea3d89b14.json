@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "bad_request",
+    "message": "ATC id must be a UUID.",
+    "request_id": "e693c6e2-7f3d-4466-bdf7-9a5397768231"
+  }
+}
