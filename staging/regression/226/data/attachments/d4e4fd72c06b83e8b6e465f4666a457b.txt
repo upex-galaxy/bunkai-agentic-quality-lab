@@ -1,0 +1,12 @@
+❌ [BK-457] expectRunStatusPillMatchesTerminalStatus - FAIL: expect(locator).toBeVisible() failed
+
+Locator: locator('[data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b"]')
+Expected: visible
+Error: strict mode violation: locator('[data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b"]') resolved to 2 elements:
+    1) <div data-status="fail" aria-hidden="false" data-date="2026-08-25" data-module="61bcf340-8ae4-40b4-b6ec-5213b9a88be5" data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b" class="grid grid-cols-1 gap-2 px-4 py-3 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-3">…</div> aka getByRole('main').getByTestId('traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b')
+    2) <div data-status="fail" aria-hidden="false" data-date="2026-08-25" data-module="61bcf340-8ae4-40b4-b6ec-5213b9a88be5" data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b" class="grid grid-cols-1 gap-2 px-4 py-3 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-3">…</div> aka getByTestId('traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b').nth(1)
+
+Call log:
+  - Expect "toBeVisible" locator('[data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b"]') with timeout 10000ms
+  - waiting for locator('[data-testid="traceability-atc-row-cdd29932-353f-45fa-921d-c6e8fe0b845b"]')
+

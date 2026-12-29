@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "7e9ba13e-139a-44d4-b67d-4e3ac3f9561d",
+    "title": "[BK-258 QA] carmen demulceo territo patruus",
+    "atc_id": null,
+    "module": {
+      "id": "6f947a8e-69fe-4c84-acb5-15daec5fc3ef",
+      "name": "BK258 Module 1798524204825-JpbhXT",
+      "path": "bk258-module-1798524204825-jpbhxt",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "6f947a8e-69fe-4c84-acb5-15daec5fc3ef",
+    "created_at": "2026-12-29T06:03:25.517705+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "fc2ba2e6-2c9d-4bd0-a0ad-740579583d70",
+    "updated_at": "2026-12-29T06:03:25.517705+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "dffc81ae-67c2-44e8-bf30-83b7e06b9f6d",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

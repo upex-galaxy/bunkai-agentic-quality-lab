@@ -1,0 +1,12 @@
+❌ [BK-464] expectZeroCoverageBannerRenders - FAIL: expect(locator).toContainText(expected) failed
+
+Locator: locator('[data-testid="traceability-zero-coverage-banner"]')
+Expected substring: "No coverage anywhere on this story"
+Error: strict mode violation: locator('[data-testid="traceability-zero-coverage-banner"]') resolved to 2 elements:
+    1) <div data-testid="traceability-zero-coverage-banner" class="flex items-start gap-3 rounded-2 border border-stroke-2 bg-signal-fail-bg px-4 py-3 text-sm text-fg-1">…</div> aka getByRole('main').getByTestId('traceability-zero-coverage-banner')
+    2) <div data-testid="traceability-zero-coverage-banner" class="flex items-start gap-3 rounded-2 border border-stroke-2 bg-signal-fail-bg px-4 py-3 text-sm text-fg-1">…</div> aka getByTestId('traceability-zero-coverage-banner').nth(1)
+
+Call log:
+  - Expect "toContainText" locator('[data-testid="traceability-zero-coverage-banner"]') with timeout 10000ms
+  - waiting for locator('[data-testid="traceability-zero-coverage-banner"]')
+
