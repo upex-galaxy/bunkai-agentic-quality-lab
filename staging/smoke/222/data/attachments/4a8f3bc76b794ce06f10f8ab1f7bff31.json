@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "94de5a45-f2d9-4710-a06d-b51a55697a02",
+    "title": "[BK-258 QA] cresco contigo certus victus",
+    "atc_id": null,
+    "module": {
+      "id": "ca3284e9-e3d4-4a43-8ea0-753379034354",
+      "name": "BK258 Module 1798534722623-JSHrYp",
+      "path": "bk258-module-1798534722623-jshryp",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "ca3284e9-e3d4-4a43-8ea0-753379034354",
+    "created_at": "2026-12-29T08:58:42.994566+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "1500ecab-802b-4941-8bab-30c209d2232f",
+    "updated_at": "2026-12-29T08:58:43.164113+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

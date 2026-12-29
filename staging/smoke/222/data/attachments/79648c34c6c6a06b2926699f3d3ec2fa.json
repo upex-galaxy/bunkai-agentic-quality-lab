@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "e3262e31-4ef6-4840-ae6c-868e2cc9429b",
+    "title": "[BK-258 QA] vinco aperte aeneus cariosus",
+    "atc_id": null,
+    "module": {
+      "id": "0507c5f5-8090-494e-97fc-aaf45fd94fba",
+      "name": "BK258 Module 1798534740966-95BM8D",
+      "path": "bk258-module-1798534740966-95bm8d",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "0507c5f5-8090-494e-97fc-aaf45fd94fba",
+    "created_at": "2026-12-29T08:59:01.296884+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "a3b23611-0853-41da-a448-fc8ecf926647",
+    "updated_at": "2026-12-29T08:59:01.296884+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
