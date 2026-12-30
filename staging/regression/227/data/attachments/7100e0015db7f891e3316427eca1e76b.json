@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "7cb4e2b1-f14f-4aaf-b1e6-513e1dba4332",
+    "title": "[BK-258 QA] nulla cariosus tandem curso",
+    "atc_id": null,
+    "module": {
+      "id": "747ec551-a637-481e-a942-666367dd7d78",
+      "name": "BK258 Module 1798607288778-dibMzd",
+      "path": "bk258-module-1798607288778-dibmzd",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "747ec551-a637-481e-a942-666367dd7d78",
+    "created_at": "2026-12-30T05:08:09.968471+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "409f1ce3-3321-4de0-b31f-ac3131eac1ef",
+    "updated_at": "2026-12-30T05:08:09.968471+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

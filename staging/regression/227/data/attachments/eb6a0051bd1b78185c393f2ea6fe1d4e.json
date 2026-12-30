@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "50ebe82f-ba00-4f8c-bdc8-76762ea70b79",
+    "title": "[BK-258 QA] carpo cohibeo suus voluptatibus",
+    "atc_id": null,
+    "module": {
+      "id": "63c7f9ef-1e0d-4fcd-b456-ce5646a2105d",
+      "name": "BK258 Module 1798607296528-OOU3Jh",
+      "path": "bk258-module-1798607296528-oou3jh",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "63c7f9ef-1e0d-4fcd-b456-ce5646a2105d",
+    "created_at": "2026-12-30T05:08:17.214068+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "62927c4b-5557-476e-9b06-7e9e9de85471",
+    "updated_at": "2026-12-30T05:08:17.214068+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

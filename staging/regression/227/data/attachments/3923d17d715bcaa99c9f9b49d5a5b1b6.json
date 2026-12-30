@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "9764040b-8d62-4d67-94fd-c4b00f4462d0",
+    "title": "[BK-258 QA] somniculosus ex voluptate excepturi",
+    "atc_id": null,
+    "module": {
+      "id": "9bfe9e13-1685-4312-a275-265cd47bc9e3",
+      "name": "BK258 Module 1798607301521-OY1mmW",
+      "path": "bk258-module-1798607301521-oy1mmw",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "9bfe9e13-1685-4312-a275-265cd47bc9e3",
+    "created_at": "2026-12-30T05:08:22.247923+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "62927c4b-5557-476e-9b06-7e9e9de85471",
+    "updated_at": "2026-12-30T05:08:22.586659+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
