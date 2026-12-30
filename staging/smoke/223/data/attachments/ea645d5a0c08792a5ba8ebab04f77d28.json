@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "d6a0b5bc-3e3e-436b-a189-8cebd28fa093",
+    "title": "[BK-258 QA] socius vorago vulticulus concido",
+    "atc_id": null,
+    "module": {
+      "id": "7bf47117-a3d2-4419-a701-c74f89959ac1",
+      "name": "BK258 Module 1798620704684-3prb3N",
+      "path": "bk258-module-1798620704684-3prb3n",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "resolved",
+    "severity": "P3",
+    "module_id": "7bf47117-a3d2-4419-a701-c74f89959ac1",
+    "created_at": "2026-12-30T08:51:45.114944+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "473fcf3b-b1e2-4534-b100-3140bbe6d6bb",
+    "updated_at": "2026-12-30T08:51:45.507605+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

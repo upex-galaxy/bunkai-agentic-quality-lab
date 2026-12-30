@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "248cfea8-b3da-41bc-a07d-17f431cba227",
+    "title": "[BK-258 QA] suasoria adversus odio demum",
+    "atc_id": null,
+    "module": {
+      "id": "9fdbc1a3-d30f-43c8-b51c-52802926494a",
+      "name": "BK258 Module 1798620712847-PDWDSJ",
+      "path": "bk258-module-1798620712847-pdwdsj",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "9fdbc1a3-d30f-43c8-b51c-52802926494a",
+    "created_at": "2026-12-30T08:51:53.83958+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "5a3da76d-ec50-4245-8c66-2e2b16e164c1",
+    "updated_at": "2026-12-30T08:51:53.83958+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

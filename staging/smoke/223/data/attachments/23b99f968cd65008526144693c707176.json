@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "851e42a0-70c5-4c03-afef-45d88e544208",
+    "title": "[BK-258 QA] basium civitas considero cattus",
+    "atc_id": null,
+    "module": {
+      "id": "96ed04f9-b83d-417b-a382-3b1af4e0a7a5",
+      "name": "BK258 Module 1798620700836-2j8AfD",
+      "path": "bk258-module-1798620700836-2j8afd",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "96ed04f9-b83d-417b-a382-3b1af4e0a7a5",
+    "created_at": "2026-12-30T08:51:41.311971+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "473fcf3b-b1e2-4534-b100-3140bbe6d6bb",
+    "updated_at": "2026-12-30T08:51:41.634215+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

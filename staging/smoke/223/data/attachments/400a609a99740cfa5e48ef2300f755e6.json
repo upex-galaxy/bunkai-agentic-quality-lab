@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "0a44cb9d-9267-43a0-ac13-f9d5d7046830",
+    "title": "[BK-258 QA] thesis abduco ter ullam",
+    "atc_id": null,
+    "module": {
+      "id": "ba197046-78f5-4464-baa3-ef69296d638e",
+      "name": "BK258 Module 1798620696792-PRsSgQ",
+      "path": "bk258-module-1798620696792-prssgq",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "ba197046-78f5-4464-baa3-ef69296d638e",
+    "created_at": "2026-12-30T08:51:37.357056+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "473fcf3b-b1e2-4534-b100-3140bbe6d6bb",
+    "updated_at": "2026-12-30T08:51:37.357056+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
