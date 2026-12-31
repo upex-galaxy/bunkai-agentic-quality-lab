@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "acc7fce6-402c-4738-8379-dcf3506d49c2",
+    "title": "[BK-258 QA] aestivus articulus minima amplus",
+    "atc_id": null,
+    "module": {
+      "id": "2e93f03a-963d-44be-a1c3-271abf2c198d",
+      "name": "BK258 Module 1798693941609-h5xeQE",
+      "path": "bk258-module-1798693941609-h5xeqe",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P1",
+    "module_id": "2e93f03a-963d-44be-a1c3-271abf2c198d",
+    "created_at": "2026-12-31T05:12:22.020436+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "30154fba-28f1-434f-abdd-75af28c318a2",
+    "updated_at": "2026-12-31T05:12:22.020436+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "2ae94baf-911d-4066-a411-6291a10afb4c",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

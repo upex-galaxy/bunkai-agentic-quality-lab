@@ -1,0 +1,3 @@
+✅ [BK-1102] expectBadRequestForMalformedWorkspaceId - PASS (131ms)
+---- API NOK: 400 - https://staging-upexbunkai.vercel.app/api/v1/workspaces/1234567890/open-bugs
+✅ [BK-1102] expectBadRequestForMalformedWorkspaceId - PASS (254ms)
