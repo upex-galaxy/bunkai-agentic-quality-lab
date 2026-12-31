@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "6021b11d-35ab-482b-83af-875b08e784ca",
+    "title": "[BK-258 QA] quia arma desparatus incidunt",
+    "atc_id": null,
+    "module": {
+      "id": "fb76870f-814f-4c7a-bf13-963ef7dff0cb",
+      "name": "BK258 Module 1798707028150-38c6q4",
+      "path": "bk258-module-1798707028150-38c6q4",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "fb76870f-814f-4c7a-bf13-963ef7dff0cb",
+    "created_at": "2026-12-31T08:50:28.555529+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c6d98e8d-0c3e-4f65-8767-ec5a907e3d15",
+    "updated_at": "2026-12-31T08:50:28.555529+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

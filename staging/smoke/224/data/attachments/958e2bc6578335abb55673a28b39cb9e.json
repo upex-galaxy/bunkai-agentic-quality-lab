@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "e6d41b7c-897b-499a-be88-e0026e86fff8",
+    "title": "[BK-258 QA] crinis sunt quae valetudo",
+    "atc_id": null,
+    "module": {
+      "id": "f10a1d56-d2b9-4ee5-9e4d-95604ada06bd",
+      "name": "BK258 Module 1798707024186-AVKRPH",
+      "path": "bk258-module-1798707024186-avkrph",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P3",
+    "module_id": "f10a1d56-d2b9-4ee5-9e4d-95604ada06bd",
+    "created_at": "2026-12-31T08:50:24.727629+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "c6d98e8d-0c3e-4f65-8767-ec5a907e3d15",
+    "updated_at": "2026-12-31T08:50:24.727629+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "31fed719-3977-4564-94c5-b36dc85e118f",
+    "title": "[BK-258 QA] vitium sol similique terra",
+    "atc_id": null,
+    "module": {
+      "id": "e13d3afd-54b1-4f35-9b7d-a173a3aa6404",
+      "name": "BK258 Module 1798707041117-CNqMV6",
+      "path": "bk258-module-1798707041117-cnqmv6",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "e13d3afd-54b1-4f35-9b7d-a173a3aa6404",
+    "created_at": "2026-12-31T08:50:41.82348+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "462c911f-b434-405d-9af6-b295237bb9de",
+    "updated_at": "2026-12-31T08:50:41.82348+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
