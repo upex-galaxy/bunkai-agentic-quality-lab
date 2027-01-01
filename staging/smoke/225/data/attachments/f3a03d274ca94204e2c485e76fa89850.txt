@@ -1,0 +1,2 @@
+---- API NOK: 401 - https://staging-upexbunkai.vercel.app/api/v1/projects/b005fbf0-a921-452e-a54a-3c5b7d89035e/traceability
+✅ [BK-335] expectUnauthenticatedRejection - PASS (125ms)
