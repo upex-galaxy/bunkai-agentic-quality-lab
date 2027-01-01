@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "d51be0ce-a947-4da9-98e8-963099fbb017",
+    "title": "[BK-258 QA] vesper adsidue casso demoror",
+    "atc_id": null,
+    "module": {
+      "id": "452d7409-4d22-4b19-bb89-f684553c089f",
+      "name": "BK258 Module 1798781793615-GLvQRc",
+      "path": "bk258-module-1798781793615-glvqrc",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "open",
+    "severity": "P2",
+    "module_id": "452d7409-4d22-4b19-bb89-f684553c089f",
+    "created_at": "2027-01-01T05:36:34.471045+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "604685f5-abb9-4710-8fd6-9f4b5bd39af8",
+    "updated_at": "2027-01-01T05:36:34.471045+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

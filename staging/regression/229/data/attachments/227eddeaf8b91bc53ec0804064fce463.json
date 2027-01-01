@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "dd178f02-2506-4ea6-9189-3b8d23cd151f",
+    "title": "[BK-258 QA] vestigium absum tametsi ea",
+    "atc_id": null,
+    "module": {
+      "id": "efa36241-7d1f-4916-afe4-2daf945b3e7f",
+      "name": "BK258 Module 1798781785715-h1BSts",
+      "path": "bk258-module-1798781785715-h1bsts",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "efa36241-7d1f-4916-afe4-2daf945b3e7f",
+    "created_at": "2027-01-01T05:36:26.082395+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "e56a90a4-4451-4053-84dc-239ac875cef5",
+    "updated_at": "2027-01-01T05:36:26.250319+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
