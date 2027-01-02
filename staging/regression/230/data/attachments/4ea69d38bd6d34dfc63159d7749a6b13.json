@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "b40ab421-45b0-4a15-ae83-69d495565ecf",
+    "title": "[BK-258 QA] armarium cariosus incidunt depraedor",
+    "atc_id": null,
+    "module": {
+      "id": "3be9ebed-4548-46f3-b3cb-198900303c2c",
+      "name": "BK258 Module 1798865996821-5ncTC1",
+      "path": "bk258-module-1798865996821-5nctc1",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "3be9ebed-4548-46f3-b3cb-198900303c2c",
+    "created_at": "2027-01-02T04:59:57.26283+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "0ab11a1e-61eb-4911-a4cd-651125a4cd97",
+    "updated_at": "2027-01-02T04:59:57.483987+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

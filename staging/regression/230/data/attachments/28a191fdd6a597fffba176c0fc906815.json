@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "9ec2621d-53d5-498e-a30e-e14f965a0971",
+    "title": "[BK-258 QA] a deputo at timor",
+    "atc_id": null,
+    "module": {
+      "id": "580176a8-c185-45c4-89c1-865cbf6f2542",
+      "name": "BK258 Module 1798866008470-KCoVby",
+      "path": "bk258-module-1798866008470-kcovby",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P3",
+    "module_id": "580176a8-c185-45c4-89c1-865cbf6f2542",
+    "created_at": "2027-01-02T05:00:08.973339+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "0ab11a1e-61eb-4911-a4cd-651125a4cd97",
+    "updated_at": "2027-01-02T05:00:09.203844+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}

@@ -1,0 +1,14 @@
+❌ [BK-453] expectNoStorySelectedPrompt - FAIL: expect(locator).toBeVisible() failed
+
+Locator: locator('[data-testid="traceability-no-story-selected"]')
+Expected: visible
+Error: strict mode violation: locator('[data-testid="traceability-no-story-selected"]') resolved to 2 elements:
+    1) <div data-testid="traceability-no-story-selected" class="flex flex-1 flex-col items-center gap-2 p-8 text-center">…</div> aka getByRole('main').getByTestId('traceability-no-story-selected')
+    2) <div data-testid="traceability-no-story-selected" class="flex flex-1 flex-col items-center gap-2 p-8 text-center">…</div> aka getByTestId('traceability-no-story-selected').nth(1)
+
+Call log:
+  - Expect "toBeVisible" locator('[data-testid="traceability-no-story-selected"]') with timeout 10000ms
+  - waiting for locator('[data-testid="traceability-no-story-selected"]')
+    - locator resolved to <div data-testid="traceability-no-story-selected" class="flex flex-1 flex-col items-center gap-2 p-8 text-center">…</div>
+    - unexpected value "hidden"
+
