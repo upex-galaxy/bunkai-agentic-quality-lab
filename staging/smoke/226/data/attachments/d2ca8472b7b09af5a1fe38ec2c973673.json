@@ -1,0 +1,32 @@
+{
+  "bug": {
+    "id": "92a8561e-b07d-4e1b-87b6-1e3adf503091",
+    "title": "[BK-258 QA] tabgo voluptatum amplexus degero",
+    "atc_id": null,
+    "module": {
+      "id": "b13a4472-c0d5-4578-9984-1a1eb90af744",
+      "name": "BK258 Module 1798879351983-KryGjy",
+      "path": "bk258-module-1798879351983-krygjy",
+      "archived_at": null
+    },
+    "origin": null,
+    "run_id": null,
+    "status": "in_progress",
+    "severity": "P2",
+    "module_id": "b13a4472-c0d5-4578-9984-1a1eb90af744",
+    "created_at": "2027-01-02T08:42:33.254684+00:00",
+    "created_by": "6197e627-8000-4b20-b87d-754a2bc51bcc",
+    "project_id": "9eedc139-a7f2-4017-b710-7a3fc7adc02c",
+    "updated_at": "2027-01-02T08:42:33.685148+00:00",
+    "archived_at": null,
+    "archived_by": null,
+    "description": null,
+    "run_step_id": null,
+    "workspace_id": "a53d640a-23e7-4b74-b728-b32e31204941",
+    "evidence_urls": [],
+    "content_version": 1,
+    "assignee_user_id": null,
+    "steps_to_reproduce": "",
+    "evidence_attachments": []
+  }
+}
